@@ -48,6 +48,7 @@ Public branding for the widget: `{"assistant_name", "greeting": {"en","fr","ar"}
 | `POST /admin/documents/reindex` | Sync the PDF folder. |
 | `GET /admin/site`, `POST /admin/site/crawl` | Crawled entries; crawl now (409 if one is running). |
 | `GET/PUT /admin/settings` | Assistant settings (`AssistantSettings` in `app/assistant_settings.py`), incl. `chat_model`. A PUT whose model can't work (no key, no model name, no base URL) gets a 400. |
+| `POST /admin/settings/draft-rules {organization_name}` | Draft business rules with the saved chat model from a sample of everything indexed (each website entry and PDF gets a share of ~10k chars, home page first): `{rules, model, pages, documents, latency_ms, usage}`. **Nothing is saved**: the admin panel shows the draft to review, then replace or add to the rules. Website/PDF text is fenced as untrusted data, and draft lines with URLs or override attempts are dropped (`app/rule_drafts.py`). 400 when nothing is indexed, 502 when the model fails. |
 | `GET /admin/models` | Model picker data: current choice, installed local Ollama models (minus the embedding model), and where each API key comes from (`admin` / `env` / `null`, never the key). |
 | `PUT /admin/models/keys/{anthropic\|openai\|openai_compatible} {api_key}` | Save a key (write-only), or `""` to remove the admin panel's key (a `.env` key then applies again). |
 | `POST /admin/models/test {provider, model, base_url}` | One short question to that model with the saved key: `{ok, model, reply, latency_ms, usage}` or `{ok: false, error}`. |

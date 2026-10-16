@@ -63,6 +63,15 @@ export type ModelTest =
   | { ok: true; model: string; reply: string; latency_ms: number; usage: { prompt_tokens: number; completion_tokens: number } }
   | { ok: false; model: string; error: string };
 
+export type RuleDraft = {
+  rules: string;
+  model: string;
+  pages: number;
+  documents: number;
+  latency_ms: number;
+  usage: { prompt_tokens: number; completion_tokens: number };
+};
+
 export type Conversation = {
   id: number;
   created_at: string;

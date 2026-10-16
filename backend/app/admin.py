@@ -24,7 +24,9 @@ from app.llm import ChatStats, OllamaClient
 from app.provider_keys import ProviderKeys
 from app.rag.crawl_site import CRAWL_LOCK, index_site
 from app.rag.ingest_pdf import ingest_file, remove_document, sync_folder
+from app.rag.prompts import PromptProfile
 from app.rag.store import DOCUMENTS, SITE_PAGES, VectorStore
+from app.rule_drafts import clean_rules, collect_material, draft_messages
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 log = logging.getLogger(__name__)
@@ -227,6 +229,40 @@ async def put_assistant_settings(body: AssistantSettings, store: SettingsStore =
     except ModelUnavailable as exc:
         raise HTTPException(400, str(exc)) from exc
     return store.save(body).model_dump(mode="json")
+
+
+class RuleDraftRequest(BaseModel):
+    organization_name: str = Field("", max_length=80)  # the form's current value (may be unsaved)
+
+
+@router.post("/settings/draft-rules", dependencies=[Depends(require_admin)])
+async def draft_business_rules(body: RuleDraftRequest, settings: Settings = Depends(get_settings),
+                               store: VectorStore = Depends(get_store),
+                               assistant: SettingsStore = Depends(get_settings_store),
+                               keys: ProviderKeys = Depends(get_provider_keys),
+                               models: ChatModels = Depends(get_chat_models)):
+    """Draft business rules from the indexed website and PDFs with the saved chat model. Nothing is
+    saved: the manager reviews the draft in the form."""
+    material = await run_in_threadpool(collect_material, store, settings)
+    if not material.text:
+        raise HTTPException(400, "Nothing is indexed yet: crawl the website or upload PDFs first.")
+    current = assistant.load()
+    org = PromptProfile(organization=body.organization_name or current.organization_name,
+                        site_url=settings.site_url).org
+    model = active_chat_model(current.chat_model, keys, models)
+    stats, parts, started = ChatStats(), [], time.perf_counter()
+    try:
+        async for piece in model.chat_stream(draft_messages(material.text, org, settings.site_preset), stats):
+            parts.append(piece)
+    except Exception as exc:  # provider down, rate limit...
+        log.warning("rule draft failed for %s: %s", model.label, exc)
+        raise HTTPException(502, f"{model.label} could not write the draft: {str(exc)[:300]}") from exc
+    rules = clean_rules("".join(parts))
+    if not rules:
+        raise HTTPException(502, f"{model.label} returned no usable rules. Try again.")
+    return {"rules": rules, "model": model.label, "pages": material.pages, "documents": material.documents,
+            "latency_ms": round((time.perf_counter() - started) * 1000),
+            "usage": {"prompt_tokens": stats.prompt_tokens, "completion_tokens": stats.completion_tokens}}
 
 
 # --- AI model -------------------------------------------------------------------

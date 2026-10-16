@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { BusinessRulesCard } from "@/components/business-rules-card";
 import { ModelCard } from "@/components/model-card";
 import { ErrorNote, PageHeader } from "@/components/page-header";
 import { api, jsonBody, useApi } from "@/lib/api";
@@ -146,25 +147,11 @@ function SettingsForm({ initial }: { initial: AssistantSettings }) {
         </CardContent>
       </Card>
 
-      <Card className="lg:col-span-2">
-        <CardHeader>
-          <CardTitle>Business rules</CardTitle>
-          <CardDescription>
-            Rules specific to your business, one per line, followed as strictly as the core rules. For example:
-            &quot;Never quote a price for custom orders: suggest the contact form.&quot;
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Textarea
-            rows={4}
-            maxLength={3000}
-            placeholder="One rule per line"
-            value={form.business_rules}
-            onChange={(e) => set("business_rules", e.target.value)}
-          />
-          <p className="text-muted-foreground mt-1 text-end text-xs">{form.business_rules.length} / 3000</p>
-        </CardContent>
-      </Card>
+      <BusinessRulesCard
+        value={form.business_rules}
+        organizationName={form.organization_name}
+        onChange={(value) => set("business_rules", value)}
+      />
 
       <Card className="lg:col-span-2">
         <CardHeader>
