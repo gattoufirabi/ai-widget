@@ -1,0 +1,15 @@
+# Build context for backend/Dockerfile (project root). Keep secrets and data out of images.
+.env
+.env.*
+!.env.example
+data/
+.venv/
+**/__pycache__/
+**/.pytest_cache/
+.git/
+.claude/
+**/node_modules/
+**/.next/
+chat-ui/
+admin-ui/
+demo/

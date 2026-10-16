@@ -1,0 +1,29 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "demo",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--dir", "demo", "dev", "--port", "3000"],
+      "port": 3000
+    },
+    {
+      "name": "chat-ui",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--dir", "chat-ui", "dev", "--port", "3001"],
+      "port": 3001
+    },
+    {
+      "name": "admin-ui",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--dir", "admin-ui", "dev", "--port", "3002"],
+      "port": 3002
+    },
+    {
+      "name": "backend",
+      "runtimeExecutable": ".venv/Scripts/python.exe",
+      "runtimeArgs": ["-m", "uvicorn", "app.main:app", "--app-dir", "backend", "--port", "8000"],
+      "port": 8000
+    }
+  ]
+}

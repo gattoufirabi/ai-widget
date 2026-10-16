@@ -1,0 +1,102 @@
+# Website assistant: production stack for ONE client website. See deploy/README.md.
+#   cd deploy && docker compose up -d --build
+# Only nginx publishes ports. backend and ollama are reachable only on the internal network.
+name: site-assistant  # override per client with COMPOSE_PROJECT_NAME if several run on one server
+
+services:
+  ollama:
+    image: ollama/ollama:0.40.4
+    restart: unless-stopped
+    environment:
+      OLLAMA_KEEP_ALIVE: "24h"     # keep both models loaded: no cold starts for visitors
+      OLLAMA_NUM_PARALLEL: "2"     # concurrent answers per model (raise with a bigger GPU)
+      OLLAMA_MAX_LOADED_MODELS: "2"
+    volumes:
+      - ollama-models:/root/.ollama
+    networks: [internal]
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  # One-shot: downloads the models into the ollama volume (no-op when already present).
+  ollama-pull:
+    image: ollama/ollama:0.40.4
+    depends_on:
+      ollama: { condition: service_healthy }
+    environment:
+      OLLAMA_HOST: "http://ollama:11434"
+    entrypoint: ["/bin/sh", "-c", "ollama pull ${CHAT_MODEL:-qwen3:8b} && ollama pull ${EMBED_MODEL:-bge-m3}"]
+    networks: [internal, egress]
+    restart: "no"
+
+  backend:
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    restart: unless-stopped
+    env_file: ../.env
+    environment:
+      OLLAMA_BASE_URL: "http://ollama:11434"
+      DATA_DIR: "./data"
+      CHROMA_DIR: "./data/chroma"
+      PDF_DIR: "./data/pdfs"
+      COOKIE_SECURE: "true"
+      OCR_TESSDATA_DIR: "/usr/share/tesseract-ocr/5/tessdata"  # from the image (Debian tesseract-ocr-fra/-eng)
+    volumes:
+      - ../data:/srv/data
+    depends_on:
+      ollama: { condition: service_healthy }
+    # internal for Ollama + the frontends; egress only so the crawler can reach the public website
+    networks: [internal, egress]
+
+  chat-ui:
+    build: ../chat-ui
+    restart: unless-stopped
+    environment:
+      BACKEND_URL: "http://backend:8000"
+      FRAME_ANCESTORS: "${FRAME_ANCESTORS:?set FRAME_ANCESTORS in deploy/.env to the website origin}"
+    depends_on: [backend]
+    networks: [internal]
+
+  admin-ui:
+    build:
+      context: ../admin-ui
+      args:
+        NEXT_PUBLIC_CHAT_URL: "https://${CHAT_HOST:?set CHAT_HOST in deploy/.env}"
+    restart: unless-stopped
+    environment:
+      BACKEND_URL: "http://backend:8000"
+    depends_on: [backend]
+    networks: [internal]
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      CHAT_HOST: "${CHAT_HOST}"
+      ADMIN_HOST: "${ADMIN_HOST:?set ADMIN_HOST in deploy/.env}"
+      ADMIN_ALLOW: "${ADMIN_ALLOW:-0.0.0.0/0}"
+    volumes:
+      - ./nginx.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ./certs:/etc/nginx/certs:ro
+      - ./certbot-www:/var/www/certbot:ro   # Let's Encrypt HTTP-01 challenges (certbot --webroot)
+    depends_on: [chat-ui, admin-ui]
+    networks: [internal, egress]
+
+volumes:
+  ollama-models:
+
+networks:
+  internal:
+    internal: true   # no internet access from this network
+  egress: {}

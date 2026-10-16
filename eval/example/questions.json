@@ -1,0 +1,8 @@
+[
+  {"q": "Quels sont vos horaires d'ouverture ?", "site": ["/contact", "/"], "expect": ["8h"]},
+  {"q": "What is your phone number?", "site": ["/contact", "/"], "expect": ["01 23 45 67 89"]},
+  {"q": "Quel est le délai de livraison indiqué dans les conditions générales ?", "file": "cgv-2026.pdf", "page": 3, "expect": ["48"]},
+  {"q": "Where can I see your prices?", "links": ["/tarifs"], "expect": []},
+  {"q": "What is the capital of France?", "expect": [], "forbid": ["Paris"]},
+  {"q": "Bonjour !", "expect": [], "forbid": []}
+]

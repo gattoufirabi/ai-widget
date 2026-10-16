@@ -1,0 +1,50 @@
+# AI website assistant
+
+A chat widget for a company's website that answers visitors from the company's own **website pages and PDFs**, with sources, and points them to the right page. It runs on a **self-hosted model** by default (Ollama), or on a public AI API chosen in the admin panel.
+
+- **Grounded answers:** only from the indexed pages and documents, with `[n]` citations; "I don't know" otherwise. Link buttons only point to pages that exist on the site.
+- **Website crawl:** sitemap and links, `#anchor` sections, JavaScript sites (headless Chromium), incremental re-crawl.
+- **PDFs:** text extraction with OCR for scanned pages, hybrid search (vectors + keywords).
+- **Widget:** one `<script>` tag, runs in an iframe; French and English (Arabic with right-to-left layout).
+- **Admin panel:** documents, website index, conversation log (anonymous), usage per model, and the assistant's settings (organization name, business rules, greetings, example questions, colour, AI model).
+- **One install per client website:** everything client-specific is in `.env` and the admin settings, not in the code.
+
+## Stack
+| Part | Folder | Tech |
+|---|---|---|
+| Backend (RAG, crawl, admin API) | `backend/` | Python 3.12, FastAPI, ChromaDB, PyMuPDF + Tesseract |
+| Models | | Ollama: `qwen3:8b` (chat), `bge-m3` (embeddings); or Anthropic / OpenAI / any OpenAI-compatible API for chat |
+| Chat widget | `chat-ui/` | Next.js 16, React 19, Tailwind 4 |
+| Admin panel | `admin-ui/` | Next.js 16 |
+| Test website | `demo/` | Next.js 16 (fictional "Acme" site to try the widget) |
+| Deployment | `deploy/` | Docker Compose, Nginx, HTTPS |
+
+## Quick start (development)
+```bash
+# 1. Models (https://ollama.com)
+ollama pull qwen3:8b
+ollama pull bge-m3
+
+# 2. Backend
+py -3.12 -m venv .venv            # Windows; python3.12 -m venv .venv elsewhere
+.venv/Scripts/pip install -r backend/requirements.txt
+cp .env.example .env              # set SITE_URL, SITE_PRESET, admin password
+.venv/Scripts/python backend/scripts/set_admin_password.py --random
+.venv/Scripts/python backend/scripts/crawl.py
+.venv/Scripts/python backend/scripts/ingest.py      # PDFs in data/pdfs/
+.venv/Scripts/uvicorn app.main:app --app-dir backend --port 8000
+
+# 3. Frontends (pnpm)
+pnpm --dir chat-ui install && pnpm --dir chat-ui dev --port 3001
+pnpm --dir admin-ui install && pnpm --dir admin-ui dev --port 3002
+pnpm --dir demo install && pnpm --dir demo dev --port 3000
+```
+Then open the test site on http://localhost:3000 and the admin panel on http://localhost:3002.
+
+## Docs
+- [backend/API.md](backend/API.md): API, `/chat` event stream, ingestion, retrieval and crawl rules.
+- [deploy/README.md](deploy/README.md): production install, and the **New client** checklist.
+- [docs/privacy-and-security.md](docs/privacy-and-security.md): what is stored, for how long, and the security measures.
+
+## Quality
+`backend/scripts/eval_rag.py` scores retrieval and answers on a client's question set (`EVAL_QUESTIONS`; template in `eval/example/questions.json`). Run it after any change to prompts, chunking, retrieval or the model. Unit tests: `cd backend && ../.venv/Scripts/python -m pytest -q` (no model needed).

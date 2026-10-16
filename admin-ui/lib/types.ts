@@ -1,0 +1,105 @@
+// Shapes returned by the backend admin API (backend/app/admin.py).
+
+export type DocumentRow = {
+  filename: string;
+  title: string;
+  chunks: number;
+  pages_with_text: number;
+  ingested_at: string | null;
+  size_bytes: number | null;
+  indexed: boolean;
+};
+
+export type IngestResult = {
+  filename: string;
+  status: string;
+  chunks: number;
+  pages: number;
+  empty_pages: number[];
+};
+
+export type DocumentText = {
+  filename: string;
+  title: string;
+  pages: { page: number; chunks: string[] }[];
+};
+
+export type SiteEntry = { url: string; kind: "page" | "section"; title: string; section: string; crawled_at: string | null };
+
+export type SiteIndex = { site_url: string; last_crawl: string | null; crawling: boolean; entries: SiteEntry[] };
+
+export type CrawlResult = { pages: number; entries: number; added: number; unchanged: number; removed: number; errors: string[] };
+
+export type Provider = "local" | "anthropic" | "openai" | "openai_compatible";
+export type ApiProvider = Exclude<Provider, "local">;
+
+export type ChatModelChoice = {
+  provider: Provider;
+  model: string; // "" = the server's default local model (CHAT_MODEL)
+  base_url: string | null; // openai_compatible only
+};
+
+export type AssistantSettings = {
+  assistant_name: string;
+  organization_name: string;
+  greeting: { en: string; fr: string; ar: string };
+  suggestions: { en: string[]; fr: string[]; ar: string[] };
+  business_rules: string;
+  extra_instructions: string;
+  color: string;
+  contact_url: string | null;
+  chat_model: ChatModelChoice;
+};
+
+/** GET /admin/models. API keys are never returned: only where the key in use comes from. */
+export type ModelOptions = {
+  current: ChatModelChoice;
+  default_local_model: string;
+  local_models: string[];
+  keys: Record<ApiProvider, "admin" | "env" | null>;
+};
+
+export type ModelTest =
+  | { ok: true; model: string; reply: string; latency_ms: number; usage: { prompt_tokens: number; completion_tokens: number } }
+  | { ok: false; model: string; error: string };
+
+export type Conversation = {
+  id: number;
+  created_at: string;
+  session_id: string | null;
+  page_url: string | null;
+  lang: string | null;
+  question: string;
+  answer: string;
+  sources: { id: number; kind: "document" | "page"; title: string; filename?: string; page?: number; url?: string; section?: string; score: number }[];
+  cited: number[];
+  grounded: boolean;
+  status: "ok" | "error" | "aborted";
+  latency_ms: number | null;
+  first_token_ms: number | null;
+  model: string | null; // e.g. "local:qwen3:8b"; null on rows logged before models were recorded
+  prompt_tokens: number | null;
+  completion_tokens: number | null;
+};
+
+/** Token usage of one chat model over the stats period (no prices: providers' rates change). */
+export type ModelUsage = { model: string | null; questions: number; prompt_tokens: number; completion_tokens: number };
+
+export type Stats = {
+  days: number;
+  totals: {
+    questions: number;
+    answered: number;
+    errors: number;
+    unanswered: number;
+    sessions: number;
+    answer_rate: number | null;
+    avg_latency_ms: number | null;
+    avg_first_token_ms: number | null;
+  };
+  per_day: { day: string; questions: number; answered: number; errors: number; unanswered: number }[];
+  per_model: ModelUsage[];
+  recent_unanswered: { question: string; created_at: string }[];
+  index: { document_chunks: number; documents: number; site_entries: number };
+  models: { chat: string; embed: string };
+};

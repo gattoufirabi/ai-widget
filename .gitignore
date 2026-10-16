@@ -1,0 +1,24 @@
+# Company documents & vector DB — never commit
+data/
+
+# Secrets
+.env
+deploy/certs/
+deploy/certbot-www/
+backups/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Node / widget build
+node_modules/
+widget/dist/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

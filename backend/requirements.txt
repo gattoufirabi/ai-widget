@@ -1,0 +1,14 @@
+fastapi>=0.115
+uvicorn[standard]>=0.30
+httpx>=0.27
+anthropic>=1.0  # Claude, when picked in the admin panel (Settings > AI model)
+ollama>=0.4
+chromadb>=0.5
+pymupdf>=1.24
+trafilatura>=1.12
+pydantic-settings>=2.4
+python-multipart>=0.0.9
+jinja2>=3.1
+python-dotenv>=1.0
+pytest>=8.3
+playwright>=1.48  # optional: JS-rendered sites (CRAWL_RENDER_JS); then: python -m playwright install chromium
