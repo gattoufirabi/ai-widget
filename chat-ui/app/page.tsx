@@ -1,6 +1,9 @@
+import Script from "next/script"
+
 import { ThemeProvider } from "@/components/theme-provider"
 
-// Landing page of the chat service itself: explains how to embed the widget.
+// Landing page of the chat service itself: explains how to embed the widget, and loads it (button at
+// the bottom right) so an install can be tried without the client's website.
 export default function Home() {
   return (
     <ThemeProvider>
@@ -39,7 +42,11 @@ export default function Home() {
           </a>
           .
         </p>
+        <p>
+          Try it here: the chat button at the bottom right is the real widget, loaded with the tag above.
+        </p>
       </main>
+      <Script src="/embed.js" strategy="afterInteractive" data-position="right" />
     </ThemeProvider>
   )
 }

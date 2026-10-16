@@ -18,14 +18,14 @@ pnpm install
 pnpm dev --port 3001
 ```
 
-Needs the backend on `BACKEND_URL` (default `http://127.0.0.1:8000`). The demo site (`../demo`, port 3000) already includes the widget.
+Needs the backend on `BACKEND_URL` (default `http://127.0.0.1:8000`). The home page (`/`) loads the live widget, so it can be tried without a client website.
 
 ## Environment
 
 | Variable | Default | Purpose |
 |---|---|---|
 | `BACKEND_URL` | `http://127.0.0.1:8000` | FastAPI backend (internal network). |
-| `FRAME_ANCESTORS` | `'self' http://localhost:3000` | Sites allowed to show `/embed` in an iframe (CSP `frame-ancestors`). Production: the client's website origin. |
+| `FRAME_ANCESTORS` | `'self'` | Sites allowed to show `/embed` in an iframe (CSP `frame-ancestors`). Production: the client's website origin. |
 
 ## Embedding on the website
 

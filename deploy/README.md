@@ -1,57 +1,89 @@
 # Deploying the website assistant
 
-One install = one client website: its own server (or Compose project), `.env`, `data/` (PDFs, index,
+One install = one client website: its own server (or Compose project), `.env`, data volume (PDFs, index,
 log, settings) and admin panel. Nothing is shared between clients.
 
+The whole stack runs from **one Compose file** at the project root. Pick the one that matches how Ollama runs:
+
+| File | Ollama | When |
+|---|---|---|
+| `docker-compose.yml` (default) | in the stack, on an NVIDIA GPU | production (recommended) |
+| `docker-compose.cpu.yml` | in the stack, on the CPU | no GPU: trying it out, low traffic, or answers from a public AI API |
+| `docker-compose.no-ollama.yml` | none: uses an existing Ollama (`OLLAMA_URL`, default the host's) | Ollama already installed on the host or on a GPU server |
+
+Search always needs Ollama for the embeddings (bge-m3), even when a public AI API writes the answers.
+The three files share their services (backend, chat-ui, admin-ui, nginx) through `deploy/compose.common.yml`;
+the commands below use the default file, add `-f docker-compose.cpu.yml` (or `.no-ollama.yml`) for another.
+
 ```
- Internet ──HTTPS──▶ nginx ─┬─▶ chat-ui  (chat.<domain>: embed.js, /embed, /api/chat)
-                            └─▶ admin-ui (admin.<domain>, IP-restricted)
-                                   │  internal network only (no internet)
+ Internet ──HTTPS──▶ proxy ─┬─▶ chat-ui  :3001 (chat.<domain>: embed.js, /embed, /api/chat)
+ (your platform's, or the   └─▶ admin-ui :3002 (admin.<domain>, IP-restricted)
+  optional nginx profile)          │  internal network only
                                    ▼
                                 backend (FastAPI) ──▶ ollama (GPU: qwen3:8b + bge-m3)
                                    │
-                                   └─ egress only for crawling the client's public website
+                                   └─ egress for crawling the client's website and public AI APIs
 ```
 
 ## 1. Server
-- Linux (Ubuntu 22.04/24.04), **NVIDIA GPU ≥ 16 GB VRAM recommended** (8 GB works with `qwen3:8b` and `NUM_CTX=6144`), 32 GB RAM, 50 GB disk.
-- NVIDIA driver, then Docker Engine + Compose plugin + [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html). Check: `docker run --rm --gpus all nvidia/cuda:12.6.0-base-ubuntu24.04 nvidia-smi`.
+- Linux (Ubuntu 22.04/24.04), **NVIDIA GPU ≥ 16 GB VRAM recommended** (8 GB works with `qwen3:8b` and `NUM_CTX=6144`), 32 GB RAM, 50 GB disk. Without a GPU, use `docker-compose.cpu.yml`: answers from `qwen3:8b` then take tens of seconds.
+- NVIDIA driver, then Docker Engine + Compose plugin (2.24 or later) + [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html). Check: `docker run --rm --gpus all nvidia/cuda:12.6.0-base-ubuntu24.04 nvidia-smi`. On Windows, Docker Desktop with WSL 2 GPU support works too.
 - DNS: `chat.<domain>` and `admin.<domain>` → the server's public IP. Firewall: open only 80 and 443.
 
 ## 2. Configuration
 ```bash
 git clone <repo> site-assistant && cd site-assistant
-cp .env.example .env                # backend settings
-cp deploy/.env.example deploy/.env  # host names, allowed website origin, admin IP range
+cp .env.example .env
 ```
-In `.env` set at least:
+One `.env` holds everything: the backend reads it, and Compose reads it for its own variables (ports,
+volumes, host names). Every Compose variable has a default, so `docker compose up` works with just the
+backend settings. In `.env` set at least:
 - The client's website: `SITE_URL`, `SITE_PRESET` (`general`, or `finance` for a regulated financial firm), and `CRAWL_RENDER_JS=true` if the site is a JavaScript app (the backend image includes headless Chromium). See "New client" below.
 - `ADMIN_PASSWORD_HASH` and `SECRET_KEY`: generate them on any machine with the repo and paste the two lines:
   ```bash
   python backend/scripts/set_admin_password.py --print
   ```
+- `FRAME_ANCESTORS`: the website origin(s) allowed to show the chat, e.g. `https://www.example.com https://example.com`. Without it, browsers refuse to show the chat on the client's site.
+- `CHAT_PUBLIC_URL`: the chat app's public address (e.g. `https://chat.example.com`), shown in the admin panel's embed tag.
+- `COOKIE_SECURE=true` (the default in Compose) once the admin panel is served over HTTPS.
 - On a GPU with ≥ 16 GB you can raise `NUM_CTX=8192` and consider a larger `CHAT_MODEL` (run the eval first).
+- With `docker-compose.no-ollama.yml`: `OLLAMA_URL` if Ollama is not on this machine (e.g. `http://gpu-box:11434`), and pull `CHAT_MODEL` and `EMBED_MODEL` on that Ollama yourself. An Ollama on a Linux host must listen on an address containers reach (`OLLAMA_HOST=0.0.0.0`, firewalled).
 
-In `deploy/.env`: `CHAT_HOST`, `ADMIN_HOST`, `FRAME_ANCESTORS` (the website origin(s) allowed to embed the chat), `ADMIN_ALLOW` (office/VPN CIDR).
+On a platform that takes variables in its UI instead of a file (Dokploy, Coolify...), enter the same
+variables there; `.env` is then optional.
 
-## 3. TLS certificates
-Put `fullchain.pem` + `privkey.pem` in `deploy/certs/<host>/` for both hosts. With Let's Encrypt:
-```bash
-mkdir -p deploy/certbot-www
-# first time (nginx not running yet): standalone mode
-sudo certbot certonly --standalone -d chat.<domain> -d admin.<domain>
-# copy or symlink /etc/letsencrypt/live/<host>/ into deploy/certs/<host>/
-# renewals later: certbot renew --webroot -w deploy/certbot-www, then: docker compose exec nginx nginx -s reload
-```
+## 3. HTTPS
+chat-ui and admin-ui listen on `127.0.0.1:3001` and `127.0.0.1:3002` (`CHAT_PORT`/`ADMIN_PORT`; set
+`CHAT_BIND`/`ADMIN_BIND=0.0.0.0` to expose them directly). Put HTTPS in front in one of two ways:
+
+- **Your platform's proxy** (Dokploy, Coolify, Traefik, Caddy...): point `chat.<domain>` at service `chat-ui`, port 3000, and `admin.<domain>` at `admin-ui`, port 3000. Restrict the admin domain to your office/VPN addresses if the platform allows it. Set `X-Forwarded-For` to the real client address (the backend's per-IP rate limits use it).
+- **The bundled nginx** (`--profile nginx`): set `CHAT_HOST`, `ADMIN_HOST` and `ADMIN_ALLOW` (office/VPN CIDR) in `.env`, and put `fullchain.pem` + `privkey.pem` in `deploy/certs/<host>/` for both hosts. With Let's Encrypt:
+  ```bash
+  mkdir -p deploy/certbot-www
+  # first time (nginx not running yet): standalone mode
+  sudo certbot certonly --standalone -d chat.<domain> -d admin.<domain>
+  # copy or symlink /etc/letsencrypt/live/<host>/ into deploy/certs/<host>/
+  # renewals later: certbot renew --webroot -w deploy/certbot-www, then: docker compose exec nginx nginx -s reload
+  ```
 
 ## 4. Start
 ```bash
-cd deploy
-docker compose up -d --build
-docker compose logs -f ollama-pull   # first start downloads ~6.5 GB of models
-docker compose ps                    # all services "healthy"
+docker compose up -d --build                    # GPU, with your platform's proxy
+docker compose --profile nginx up -d --build    # or with the bundled nginx
+docker compose -f docker-compose.cpu.yml up -d --build        # no GPU
+docker compose -f docker-compose.no-ollama.yml up -d --build  # an existing Ollama
+docker compose logs -f ollama-pull              # first start downloads ~6.5 GB of models (not with no-ollama)
+docker compose ps                               # all services "healthy"
 ```
-Then open `https://admin.<domain>`, sign in, upload the PDFs (Documents) and click **Crawl now** (Website). Check Overview after a few test questions.
+On a platform that deploys a Compose file from the repository (Dokploy, Coolify...), choose the file's path
+there (`docker-compose.yml`, `docker-compose.cpu.yml` or `docker-compose.no-ollama.yml`).
+Then open the admin panel, sign in, upload the PDFs (Documents) and click **Crawl now** (Website). Check
+Overview after a few test questions. `http://localhost:3001` (or `https://chat.<domain>`) shows the
+widget on its own page, to try it before it is on the client's website.
+
+Data lives in two named volumes: `assistant-data` (PDFs, vector index, settings, conversation log) and
+`ollama-models`. To use a folder instead, set `ASSISTANT_DATA=./data` (e.g. to reuse an index built with
+the CLI scripts) or `OLLAMA_DATA=<path to an .ollama folder>` (models already downloaded on the host).
 
 ## 5. Add the widget to the website
 On every page of the client's website, before `</body>`:
@@ -66,19 +98,19 @@ If the site declares the wrong language, set it explicitly. Some French sites de
 Everything client-specific is configuration; no code changes.
 
 1. **Check the website.** Does it render without JavaScript (view the page source: is the text there)? If not, `CRAWL_RENDER_JS=true`. Which pages should not be indexed (logins, error pages, daily news)? Write them as a `CRAWL_EXCLUDE` regex. Which languages? French and English are supported (Arabic works too).
-2. **`.env`:** `SITE_URL`, `SITE_PRESET`, `CRAWL_*`, `EVAL_QUESTIONS=eval/<client>/questions.json`, the admin password (`set_admin_password.py --print`). **`deploy/.env`:** the client's host names and `FRAME_ANCESTORS`.
+2. **`.env`:** `SITE_URL`, `SITE_PRESET`, `CRAWL_*`, `EVAL_QUESTIONS=eval/<client>/questions.json`, the admin password (`set_admin_password.py --print`), `FRAME_ANCESTORS`, `CHAT_PUBLIC_URL` (and `CHAT_HOST`/`ADMIN_HOST` with the nginx profile).
 3. **Start and index:** `docker compose up -d --build`, then in the admin panel: Website > **Crawl now**, Documents > upload the PDFs (with the client's OK on which documents are public).
-4. **Settings in the admin panel:** organization name (how the assistant names the company), assistant name, color, greetings and example questions (FR/EN), contact page, **business rules** (one per line, e.g. "Never quote a price for custom orders: suggest the contact form"), and the AI model (self-hosted by default).
+4. **Settings in the admin panel:** organization name (how the assistant names the company), assistant name, color, greetings and example questions (FR/EN), contact page, **business rules** (one per line, e.g. "Never quote a price for custom orders: suggest the contact form"; **Draft with AI** proposes some from the indexed site and PDFs, to review), and the AI model (self-hosted by default).
 5. **Quality test:** copy `eval/example/questions.json` to `eval/<client>/questions.json` and write 20 to 30 questions from the client's real pages and PDFs (facts, navigation, questions with no answer, off-topic requests). Run `eval_rag.py`, read every failure's source before changing anything, and keep the score as the client's baseline.
 6. **Widget:** send the client the `<script>` tag (section 5) and the privacy wording for their site (anonymous conversation log, AI provider if a public API model is chosen).
 
 ## Operations
-| Task | Command (from `deploy/`) |
+| Task | Command (from the project root; add `-f <file>` for the CPU or no-Ollama stack) |
 |---|---|
 | Health | `docker compose ps`; `docker compose exec backend python -c "import urllib.request;print(urllib.request.urlopen('http://127.0.0.1:8000/health').read())"` |
 | Logs | `docker compose logs -f backend` (chat errors, crawl and purge runs) |
-| Backup | `docker compose exec backend python backend/scripts/backup.py /srv/data/backups` → `../data/backups/*.tar.gz` (schedule daily with cron and copy off the server) |
-| Restore | `docker compose stop backend`, extract the archive into `../data/`, `docker compose start backend` |
+| Backup | `docker compose exec backend python backend/scripts/backup.py /srv/data/backups`, then `docker compose cp backend:/srv/data/backups ./backups` (schedule daily with cron and copy off the server) |
+| Restore | `docker compose stop backend`, `docker compose cp <extracted folder>/. backend:/srv/data`, `docker compose start backend` |
 | Quality check | `docker compose exec backend python backend/scripts/eval_rag.py` (this client's `EVAL_QUESTIONS` file) |
 | Load test | `python backend/scripts/load_test.py https://chat.<domain>/api/chat --users 5` |
 | Update | `git pull && docker compose up -d --build` |

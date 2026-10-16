@@ -1,0 +1,41 @@
+# Website assistant, whole stack for ONE client website, WITHOUT an Ollama container: it uses an Ollama
+# that already runs elsewhere, by default the one on this machine (http://host.docker.internal:11434).
+#
+#   docker compose -f docker-compose.no-ollama.yml up -d --build
+#   OLLAMA_URL=http://gpu-box:11434 docker compose -f docker-compose.no-ollama.yml up -d --build
+#
+# Search always needs Ollama for the embeddings (EMBED_MODEL, bge-m3), even when a public AI API writes
+# the answers (admin panel, Settings > AI model). Pull the models on that Ollama first:
+#   ollama pull qwen3:8b && ollama pull bge-m3
+# An Ollama on the host must listen on an address containers can reach (OLLAMA_HOST=0.0.0.0 on Linux;
+# Docker Desktop reaches the host's 127.0.0.1). Same services and settings as docker-compose.yml.
+name: site-assistant
+
+services:
+  backend:
+    extends: { file: deploy/compose.common.yml, service: backend }
+    environment:
+      OLLAMA_BASE_URL: "${OLLAMA_URL:-http://host.docker.internal:11434}"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"  # the host's address (built in on Docker Desktop, needed on Linux)
+
+  chat-ui:
+    extends: { file: deploy/compose.common.yml, service: chat-ui }
+    depends_on: [backend]
+
+  admin-ui:
+    extends: { file: deploy/compose.common.yml, service: admin-ui }
+    depends_on: [backend]
+
+  nginx:
+    extends: { file: deploy/compose.common.yml, service: nginx }
+    depends_on: [chat-ui, admin-ui]
+
+volumes:
+  assistant-data:
+
+networks:
+  internal:
+    internal: true
+  egress: {}         # the backend reaches the external Ollama through this network
+  web: {}

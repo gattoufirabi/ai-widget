@@ -8,7 +8,8 @@ White-label chat assistant for a client's website: navigation help + answers fro
 - Backend: Python 3.12 + FastAPI (SSE), ChromaDB (`data/chroma/`, collections `documents` and `site_pages`), PyMuPDF + Tesseract OCR.
 - `chat-ui/` (iframe widget + `public/embed.js` loader) and `admin-ui/`: Next.js 16, pnpm. Both proxy `/api/*` to the backend; browsers never call the backend directly. All AI/RAG logic stays in the backend.
 - **Next.js 16 has breaking changes** (e.g. `middleware.ts` → `proxy.ts`): read `node_modules/next/dist/docs/` before writing frontend code.
-- `demo/` is a fictional test website for the widget, not a deliverable. Dev ports: demo 3000, chat-ui 3001, admin-ui 3002, backend 8000.
+- Dev ports: chat-ui 3001 (its home page loads the live widget, to try it without a client site), admin-ui 3002, backend 8000.
+- Docker: three root Compose files run the whole stack, differing only in Ollama: `docker-compose.yml` (GPU), `docker-compose.cpu.yml`, `docker-compose.no-ollama.yml` (external `OLLAMA_URL`). Shared services live in `deploy/compose.common.yml` (`extends`): change them there. Every Compose variable has a default (read from the same `.env`), so `docker compose up` must never require extra files. nginx/TLS is the optional `nginx` profile. Details: [deploy/README.md](deploy/README.md).
 
 ## Rules
 - Answers are grounded: only retrieved context, always with sources; only link to URLs in the `site_pages` index. The model never writes URLs.

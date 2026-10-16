@@ -1,0 +1,56 @@
+# Website assistant, whole stack for ONE client website, with Ollama on an NVIDIA GPU (recommended).
+#
+#   docker compose up -d --build                    chat on :3001, admin panel on :3002
+#   docker compose --profile nginx up -d --build    + nginx with HTTPS on 80/443 (certificates in deploy/certs/)
+#
+# Other ways to run Ollama: docker-compose.cpu.yml (no GPU) and docker-compose.no-ollama.yml (an Ollama
+# that already runs elsewhere). Shared services: deploy/compose.common.yml. Settings come from .env (copy
+# .env.example); every variable has a default, so the stack starts without any extra file.
+# Behind a platform with its own HTTPS proxy (Dokploy, Coolify, Traefik...), skip the nginx profile and
+# point the platform's domains at chat-ui:3000 and admin-ui:3000. See deploy/README.md.
+name: site-assistant  # override per client with COMPOSE_PROJECT_NAME when several run on one server
+
+services:
+  ollama:
+    extends: { file: deploy/compose.common.yml, service: ollama }
+    environment:
+      OLLAMA_NUM_PARALLEL: "2"     # concurrent answers per model (raise with a bigger GPU)
+    deploy:
+      resources:
+        reservations:
+          devices:  # NVIDIA Container Toolkit (Linux), or Docker Desktop with WSL 2 GPU support
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  ollama-pull:
+    extends: { file: deploy/compose.common.yml, service: ollama-pull }
+    depends_on:
+      ollama: { condition: service_healthy }
+
+  backend:
+    extends: { file: deploy/compose.common.yml, service: backend }
+    depends_on:
+      ollama: { condition: service_healthy }
+
+  chat-ui:
+    extends: { file: deploy/compose.common.yml, service: chat-ui }
+    depends_on: [backend]
+
+  admin-ui:
+    extends: { file: deploy/compose.common.yml, service: admin-ui }
+    depends_on: [backend]
+
+  nginx:
+    extends: { file: deploy/compose.common.yml, service: nginx }
+    depends_on: [chat-ui, admin-ui]
+
+volumes:
+  ollama-models:
+  assistant-data:
+
+networks:
+  internal:
+    internal: true   # backend and Ollama: no published ports, no internet from this network alone
+  egress: {}         # outbound access for the backend (crawl, AI APIs) and the model download
+  web: {}            # published ports of the two frontends (and nginx)

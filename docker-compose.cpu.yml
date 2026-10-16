@@ -1,0 +1,48 @@
+# Website assistant, whole stack for ONE client website, with Ollama on the CPU (no GPU needed).
+#
+#   docker compose -f docker-compose.cpu.yml up -d --build
+#   docker compose -f docker-compose.cpu.yml --profile nginx up -d --build   (+ nginx with HTTPS)
+#
+# Answers from qwen3:8b on a CPU take tens of seconds: fine to try the assistant or for low traffic, or
+# keep Ollama for the embeddings (search) and pick a public AI API for answers in the admin panel
+# (Settings > AI model). A smaller CHAT_MODEL (e.g. qwen3:4b) is faster too; run the eval first.
+# Same services and settings as docker-compose.yml (GPU); see deploy/README.md.
+name: site-assistant
+
+services:
+  ollama:
+    extends: { file: deploy/compose.common.yml, service: ollama }
+    environment:
+      OLLAMA_NUM_PARALLEL: "1"     # one answer at a time: parallel requests only slow each other on a CPU
+
+  ollama-pull:
+    extends: { file: deploy/compose.common.yml, service: ollama-pull }
+    depends_on:
+      ollama: { condition: service_healthy }
+
+  backend:
+    extends: { file: deploy/compose.common.yml, service: backend }
+    depends_on:
+      ollama: { condition: service_healthy }
+
+  chat-ui:
+    extends: { file: deploy/compose.common.yml, service: chat-ui }
+    depends_on: [backend]
+
+  admin-ui:
+    extends: { file: deploy/compose.common.yml, service: admin-ui }
+    depends_on: [backend]
+
+  nginx:
+    extends: { file: deploy/compose.common.yml, service: nginx }
+    depends_on: [chat-ui, admin-ui]
+
+volumes:
+  ollama-models:
+  assistant-data:
+
+networks:
+  internal:
+    internal: true
+  egress: {}
+  web: {}

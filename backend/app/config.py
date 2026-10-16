@@ -40,8 +40,8 @@ class Settings(BaseSettings):
     chunk_max_chars: int = 1600
     chunk_overlap_chars: int = 250
 
-    # The client's website (one site per install). In dev, the demo/ site can play it.
-    site_url: str = "http://localhost:3000"
+    # The client's website (one site per install)
+    site_url: str = "https://www.example.com/"
     # Business-specific behaviour: "general", or "finance" (regulated financial firm: no investment advice,
     # French fund vocabulary for keyword search, fund-report PDF titles). Changing it re-indexes the PDFs.
     site_preset: Literal["general", "finance"] = "general"
@@ -78,7 +78,7 @@ class Settings(BaseSettings):
     max_message_chars: int = 2000
     max_history_turns: int = 6
 
-    allowed_origins: str = "http://localhost:3000,http://localhost:3001"
+    allowed_origins: str = "http://localhost:3001,http://localhost:3002"
 
     # Admin panel (Phase 4)
     admin_username: str = "admin"

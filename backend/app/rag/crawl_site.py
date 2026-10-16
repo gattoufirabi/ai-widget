@@ -492,7 +492,7 @@ def index_site(root: str, store: VectorStore, embedder: Embedder, settings: Sett
             docs[f"{e.id}:{i}"] = (e, chunk, i)
 
     col = store.collection(SITE_PAGES)
-    # One website per installation: entries from a previous SITE_URL (e.g. the demo site) are dropped.
+    # One website per installation: entries from a previous SITE_URL (e.g. a test site) are dropped.
     other_sites = col.get(where={"site": {"$ne": site}}, include=[])["ids"]
     if other_sites:
         col.delete(ids=other_sites)

@@ -1,0 +1,93 @@
+# Services shared by the three stacks at the project root (not run on its own):
+#   docker-compose.yml            Ollama on an NVIDIA GPU (default)
+#   docker-compose.cpu.yml        Ollama on the CPU
+#   docker-compose.no-ollama.yml  an Ollama that already runs elsewhere (host or another server)
+# Paths here are relative to deploy/. Every variable has a default, read from the project's .env.
+
+services:
+  backend:
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - path: ../.env
+        required: false  # a platform may pass the variables directly instead
+    environment:
+      OLLAMA_BASE_URL: "http://ollama:11434"  # the stack's own Ollama; docker-compose.no-ollama.yml overrides it
+      DATA_DIR: "./data"
+      CHROMA_DIR: "./data/chroma"
+      PDF_DIR: "./data/pdfs"
+      COOKIE_SECURE: "${COOKIE_SECURE:-true}"  # admin cookie over HTTPS only; false for plain-HTTP local tests
+      OCR_TESSDATA_DIR: "/usr/share/tesseract-ocr/5/tessdata"  # from the image (Debian tesseract-ocr-fra/-eng)
+    volumes:
+      # PDFs, vector index, settings, conversation log. Named volume by default; ASSISTANT_DATA=./data
+      # uses the project's data/ folder instead (e.g. to reuse a local index).
+      - ${ASSISTANT_DATA:-assistant-data}:/srv/data
+    # internal for Ollama + the frontends; egress for crawling the website and for public AI APIs
+    networks: [internal, egress]
+
+  chat-ui:
+    build: ../chat-ui
+    restart: unless-stopped
+    environment:
+      BACKEND_URL: "http://backend:8000"
+      # Website origin(s) allowed to show the chat, space-separated. Default: only chat-ui's own page.
+      FRAME_ANCESTORS: "${FRAME_ANCESTORS:-'self'}"
+    ports:
+      - "${CHAT_BIND:-127.0.0.1}:${CHAT_PORT:-3001}:3000"
+    networks: [internal, web]
+
+  admin-ui:
+    build:
+      context: ../admin-ui
+      args:
+        # Public address of chat-ui, shown in the admin panel's embed tag (fixed at build time)
+        NEXT_PUBLIC_CHAT_URL: "${CHAT_PUBLIC_URL:-http://localhost:3001}"
+    restart: unless-stopped
+    environment:
+      BACKEND_URL: "http://backend:8000"
+    ports:
+      - "${ADMIN_BIND:-127.0.0.1}:${ADMIN_PORT:-3002}:3000"
+    networks: [internal, web]
+
+  # Optional HTTPS front for a server without its own proxy: add --profile nginx
+  nginx:
+    image: nginx:1.27-alpine
+    profiles: [nginx]
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      CHAT_HOST: "${CHAT_HOST:-chat.example.com}"
+      ADMIN_HOST: "${ADMIN_HOST:-admin.example.com}"
+      ADMIN_ALLOW: "${ADMIN_ALLOW:-0.0.0.0/0}"
+    volumes:
+      - ./nginx.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ./certs:/etc/nginx/certs:ro
+      - ./certbot-www:/var/www/certbot:ro   # Let's Encrypt HTTP-01 challenges (certbot --webroot)
+    networks: [internal, web]
+
+  # Downloads the models into the stack's Ollama (no-op when already present, ~6.5 GB otherwise).
+  ollama-pull:
+    image: ollama/ollama:0.40.4
+    environment:
+      OLLAMA_HOST: "http://ollama:11434"
+    entrypoint: ["/bin/sh", "-c", "ollama pull ${CHAT_MODEL:-qwen3:8b} && ollama pull ${EMBED_MODEL:-bge-m3}"]
+    networks: [internal, egress]
+    restart: "no"
+
+  ollama:
+    image: ollama/ollama:0.40.4
+    restart: unless-stopped
+    environment:
+      OLLAMA_KEEP_ALIVE: "24h"     # keep both models loaded: no cold starts for visitors
+      OLLAMA_MAX_LOADED_MODELS: "2"
+    volumes:
+      # Named volume by default; OLLAMA_DATA=/path/to/.ollama reuses models already downloaded on the host
+      - ${OLLAMA_DATA:-ollama-models}:/root/.ollama
+    networks: [internal]
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 30s
+      timeout: 10s
+      retries: 5

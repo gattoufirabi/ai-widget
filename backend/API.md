@@ -85,16 +85,16 @@ Response: `text/event-stream`. Every event is `event: <name>\ndata: <json>\n\n`.
    {"sources": [
      {"id": 1, "kind": "document", "title": "Acme Services Guide (SAMPLE)", "score": 0.597, "snippet": "Services and plans…",
       "filename": "samples/acme_services_guide.pdf", "page": 2},
-     {"id": 2, "kind": "page", "title": "Acme (demo) | Consulting, training and support", "score": 0.571, "snippet": "Pricing…",
-      "url": "http://localhost:3000/#pricing", "section": "Technical Support Plans"}
+     {"id": 2, "kind": "page", "title": "Acme | Consulting, training and support", "score": 0.571, "snippet": "Pricing…",
+      "url": "https://www.example.com/#pricing", "section": "Technical Support Plans"}
    ]}
    ```
    `id` is the number the answer uses in `[n]` citations. An empty list means nothing relevant was found; the answer will then say it doesn't know (or decline off-topic questions).
 2. **`token`**, many times: `{"text": "Le plan"}`. Append these in order to build the answer (Markdown, with `[n]` citations). The model is told never to write URLs itself.
 3. **`links`**, once, after the last token: link buttons to show under the answer: the website pages the answer **cited** (max `MAX_LINKS`, 3), so every URL is a real crawled page. Often empty.
    ```json
-   {"links": [{"source_id": 2, "title": "Technical Support Plans", "page_title": "Acme (demo) | …",
-               "url": "http://localhost:3000/#pricing"}]}
+   {"links": [{"source_id": 2, "title": "Technical Support Plans", "page_title": "Acme | …",
+               "url": "https://www.example.com/#pricing"}]}
    ```
    `title` is the section heading (or page title). The UI may hide a link to the page the visitor is already on.
 4. **`done`**, once, at the end:

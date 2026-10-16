@@ -1,7 +1,7 @@
 """Crawl the website into the vector store (only changed pages are re-embedded).
 
     .venv\\Scripts\\python backend\\scripts\\crawl.py                        # uses SITE_URL from .env
-    .venv\\Scripts\\python backend\\scripts\\crawl.py http://localhost:3000
+    .venv\\Scripts\\python backend\\scripts\\crawl.py https://www.example.com/
 """
 import sys
 import time
