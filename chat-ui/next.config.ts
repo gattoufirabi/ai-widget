@@ -1,10 +1,5 @@
 import type { NextConfig } from "next"
 
-// Sites allowed to show the chat in an iframe (space-separated CSP sources).
-// Default: only this app's own pages (the home page shows the live widget). Set it to the client's
-// website origin, e.g. "https://www.example.com".
-const frameAncestors = process.env.FRAME_ANCESTORS ?? "'self'"
-
 const nextConfig: NextConfig = {
   output: "standalone", // small self-contained server for the Docker image
   poweredByHeader: false,
@@ -18,10 +13,8 @@ const nextConfig: NextConfig = {
         source: "/((?!embed).*)",
         headers: [...common, { key: "Content-Security-Policy", value: "frame-ancestors 'self'" }],
       },
-      {
-        source: "/embed",
-        headers: [...common, { key: "Content-Security-Policy", value: `frame-ancestors ${frameAncestors}` }],
-      },
+      // /embed's frame-ancestors comes from FRAME_ANCESTORS at runtime (proxy.ts)
+      { source: "/embed", headers: common },
     ]
   },
 }

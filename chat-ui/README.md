@@ -25,7 +25,7 @@ Needs the backend on `BACKEND_URL` (default `http://127.0.0.1:8000`). The home p
 | Variable | Default | Purpose |
 |---|---|---|
 | `BACKEND_URL` | `http://127.0.0.1:8000` | FastAPI backend (internal network). |
-| `FRAME_ANCESTORS` | `'self'` | Sites allowed to show `/embed` in an iframe (CSP `frame-ancestors`). Production: the client's website origin. |
+| `FRAME_ANCESTORS` | `'self'` | Sites allowed to show `/embed` in an iframe (CSP `frame-ancestors`), space-separated. Production: the client's website origin(s). Read on every request (`proxy.ts`), so changing it needs a restart, not a rebuild. |
 
 ## Embedding on the website
 
