@@ -1,6 +1,7 @@
 {
   "name": "soho-nextjs-new",
   "version": "2.0.0",
+  "packageManager": "pnpm@11.21.0",
   "type": "module",
   "private": true,
   "scripts": {
@@ -35,10 +36,5 @@
     "shadcn": "^4.17.0",
     "tailwindcss": "^4",
     "typescript": "^5"
-  },
-  "pnpm": {
-    "overrides": {
-      "source-map-js@>=1.0.0 <1.2.2": ">=1.2.2"
-    }
   }
 }
