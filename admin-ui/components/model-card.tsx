@@ -90,12 +90,18 @@ export function ModelCard({ value, onChange }: Props) {
       <CardHeader>
         <CardTitle>AI model</CardTitle>
         <CardDescription>
-          Which model writes the answers. Search (embeddings) always stays on this server, so the documents
-          don&apos;t need re-indexing when you switch.
+          Which model writes the answers. Search (embeddings) is set on the server and doesn&apos;t change when you
+          switch, so the documents don&apos;t need re-indexing.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
         {error && <p className="text-destructive text-sm">Could not load the model options: {error}</p>}
+        {options?.local_available === false && (
+          <p className="rounded-lg border border-orange-300 bg-orange-50 p-3 text-sm text-orange-900 dark:bg-orange-950/40 dark:text-orange-200">
+            There is no self-hosted model on this server (no Ollama). Choose an AI API below, or the assistant
+            can&apos;t answer.
+          </p>
+        )}
 
         <div role="radiogroup" aria-label="Model provider" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {PROVIDERS.map((p) => (
@@ -104,9 +110,10 @@ export function ModelCard({ value, onChange }: Props) {
               type="button"
               role="radio"
               aria-checked={value.provider === p.id}
+              disabled={p.id === "local" && options?.local_available === false}
               onClick={() => pick(p.id)}
               className={cn(
-                "rounded-lg border p-3 text-start transition-colors",
+                "rounded-lg border p-3 text-start transition-colors disabled:cursor-not-allowed disabled:opacity-50",
                 value.provider === p.id ? "border-primary bg-primary/5 ring-primary/30 ring-2" : "hover:bg-muted"
               )}>
               <span className="font-medium">{p.title}</span>

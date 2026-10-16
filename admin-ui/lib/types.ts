@@ -55,6 +55,7 @@ export type AssistantSettings = {
 export type ModelOptions = {
   current: ChatModelChoice;
   default_local_model: string;
+  local_available: boolean;
   local_models: string[];
   keys: Record<ApiProvider, "admin" | "env" | null>;
 };

@@ -1,6 +1,7 @@
 """PDF → chunks → embeddings → Chroma. Idempotent: keyed by filename, versioned by content hash."""
 import hashlib
 import logging
+import threading
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -14,6 +15,9 @@ from app.rag.store import DOCUMENTS, VectorStore
 log = logging.getLogger(__name__)
 
 # Bump when extraction/cleaning/chunking logic changes: every PDF is then re-indexed on next sync.
+# One ingestion at a time (admin upload/re-index and the maintenance loop share it)
+INGEST_LOCK = threading.Lock()
+
 PIPELINE_VERSION = 10  # 5-6, 10: titles from file names (embedded titles unreliable); 7-9: OCR of scanned pages
 
 

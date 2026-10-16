@@ -1,7 +1,6 @@
 """Admin API used by admin-ui (via its /api proxy). Everything except /admin/login requires a session."""
 import logging
 import re
-import threading
 import time
 from collections import defaultdict
 from pathlib import Path
@@ -23,16 +22,13 @@ from app.deps import (get_chat_models, get_conversation_log, get_llm, get_provid
 from app.llm import ChatStats, OllamaClient
 from app.provider_keys import ProviderKeys
 from app.rag.crawl_site import CRAWL_LOCK, index_site
-from app.rag.ingest_pdf import ingest_file, remove_document, sync_folder
+from app.rag.ingest_pdf import INGEST_LOCK, ingest_file, remove_document, sync_folder
 from app.rag.prompts import PromptProfile
 from app.rag.store import DOCUMENTS, SITE_PAGES, VectorStore
 from app.rule_drafts import clean_rules, collect_material, draft_messages
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 log = logging.getLogger(__name__)
-
-_ingest_lock = threading.Lock()
-
 
 # --- session ------------------------------------------------------------------
 
@@ -140,7 +136,7 @@ async def upload_document(
     tmp.replace(target)  # replacing an existing PDF re-indexes it (content hash changes)
 
     def ingest():
-        with _ingest_lock:
+        with INGEST_LOCK:
             return ingest_file(target, root, store, llm, settings)
 
     try:
@@ -181,7 +177,7 @@ async def document_text(filename: str, store: VectorStore = Depends(get_store)):
 async def reindex_documents(settings: Settings = Depends(get_settings), store: VectorStore = Depends(get_store),
                             llm: OllamaClient = Depends(get_llm)):
     def run():
-        with _ingest_lock:
+        with INGEST_LOCK:
             return sync_folder(settings.pdf_path, store, llm, settings)
 
     return [r.__dict__ for r in await run_in_threadpool(run)]
@@ -283,6 +279,7 @@ async def model_options(settings: Settings = Depends(get_settings), llm: OllamaC
     return {
         "current": store.load().chat_model.model_dump(mode="json"),
         "default_local_model": settings.chat_model,
+        "local_available": settings.uses_ollama,  # False: no Ollama, answers must come from an API
         "local_models": local,
         "keys": {p: keys.source(p) for p in sorted(NEEDS_KEY)},  # "admin" | "env" | None, never the key
     }
@@ -342,5 +339,5 @@ async def stats(days: int = Query(30, ge=1, le=365),
         "site_entries": store.collection(SITE_PAGES).count(),
     }
     chat = active_chat_model(assistant.load().chat_model, keys, models)
-    data["models"] = {"chat": chat.label, "embed": settings.embed_model}
+    data["models"] = {"chat": chat.label, "embed": settings.embedder_id}
     return data

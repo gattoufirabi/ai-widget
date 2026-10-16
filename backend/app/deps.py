@@ -9,12 +9,12 @@ from app.config import get_settings
 from app.conversation_log import ConversationLog
 from app.llm import OllamaClient
 from app.provider_keys import ProviderKeys
-from app.rag.store import VectorStore
+from app.rag.store import VectorStore, open_store
 
 
 @lru_cache
 def get_store() -> VectorStore:
-    return VectorStore(get_settings().chroma_path)
+    return open_store(get_settings())
 
 
 @lru_cache

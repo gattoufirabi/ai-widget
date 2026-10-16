@@ -12,13 +12,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app.config import get_settings  # noqa: E402
 from app.llm import OllamaClient  # noqa: E402
 from app.rag.ingest_pdf import sync_folder  # noqa: E402
-from app.rag.store import DOCUMENTS, VectorStore  # noqa: E402
+from app.rag.store import DOCUMENTS, open_store  # noqa: E402
 
 
 def main() -> int:
     settings = get_settings()
     root = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else settings.pdf_path
-    store = VectorStore(settings.chroma_path)
+    store = open_store(settings)
 
     print(f"PDF folder : {root}\nVector DB  : {settings.chroma_path}\n")
     t = time.perf_counter()

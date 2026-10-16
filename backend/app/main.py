@@ -60,16 +60,19 @@ app.include_router(admin_router)
 
 @app.get("/health")
 async def health(settings: Settings = Depends(get_settings), store: VectorStore = Depends(get_store)):
-    try:
-        async with httpx.AsyncClient(base_url=settings.ollama_base_url, timeout=3) as client:
-            ollama = (await client.get("/api/version")).json().get("version", "unknown")
-    except httpx.HTTPError:
-        ollama = None
+    ollama = None  # no Ollama configured (embeddings and answers from APIs): nothing to check here
+    if settings.uses_ollama:
+        try:
+            async with httpx.AsyncClient(base_url=settings.ollama_base_url, timeout=3) as client:
+                ollama = (await client.get("/api/version")).json().get("version", "unknown")
+        except httpx.HTTPError:
+            pass
     return {
-        "status": "ok" if ollama else "degraded",
-        "ollama": ollama,
-        "chat_model": settings.chat_model,
+        "status": "ok" if ollama or not settings.uses_ollama else "degraded",
+        "ollama": ollama if settings.uses_ollama else "not used",
+        "chat_model": settings.chat_model if settings.uses_ollama else None,
         "embed_model": settings.embed_model,
+        "embeddings": settings.embedder_id,
         "document_chunks": store.collection(DOCUMENTS).count(),
     }
 

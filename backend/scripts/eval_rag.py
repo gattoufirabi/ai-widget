@@ -33,7 +33,7 @@ from app.config import get_settings  # noqa: E402
 from app.llm import OllamaClient  # noqa: E402
 from app.provider_keys import ProviderKeys  # noqa: E402
 from app.rag.retriever import retrieve  # noqa: E402
-from app.rag.store import VectorStore  # noqa: E402
+from app.rag.store import open_store  # noqa: E402
 
 
 def arg(name: str) -> str | None:
@@ -76,7 +76,7 @@ def url_matches(url: str, endings: list[str]) -> bool:
 async def main() -> int:
     retrieval_only = "--retrieval" in sys.argv
     settings = get_settings()
-    store, llm = VectorStore(settings.chroma_path), OllamaClient(settings)
+    store, llm = open_store(settings), OllamaClient(settings)
     chat_model = chat_model_for(settings, llm)
     print(f"Answers by {chat_model.label}\n")
     questions = Path(arg("--questions") or settings.resolve(settings.eval_questions))

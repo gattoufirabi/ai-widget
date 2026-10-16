@@ -20,7 +20,7 @@ import httpx
 from pydantic import BaseModel, Field, HttpUrl
 
 from app.config import Settings
-from app.llm import ChatStats, OllamaClient
+from app.llm import NO_LOCAL_MODEL, ChatStats, OllamaClient
 
 log = logging.getLogger(__name__)
 
@@ -138,17 +138,32 @@ class AnthropicChat:
 
 
 class ModelUnavailable(ValueError):
-    """The choice can't be used as configured (missing key or address)."""
+    """The choice can't be used as configured (missing key or address, or no Ollama for a local model)."""
+
+
+class UnavailableChat:
+    """Stands in when no model can answer (no Ollama and no usable API choice): each answer fails with the
+    reason, which the server log shows (visitors get the generic "temporarily unavailable" message)."""
+
+    def __init__(self, reason: str):
+        self.label, self.reason = "unavailable", reason
+
+    async def chat_stream(self, messages: list[dict], stats: ChatStats | None = None) -> AsyncIterator[str]:
+        raise RuntimeError(self.reason)
+        yield ""  # pragma: no cover  (makes this an async generator, like the real models)
 
 
 def active_chat_model(choice: ChatModelChoice, keys, models: "ChatModels") -> ChatModel:
     """The model for visitor chats. A choice that can't be used (its key was removed) falls back to
-    the local model rather than taking the assistant offline."""
+    the local model rather than taking the assistant offline; without Ollama there is nothing to fall back to."""
     try:
         return models.get(choice, keys.get(choice.provider))
     except ModelUnavailable as exc:
         log.warning("chat model %s/%s unavailable (%s): using the local model", choice.provider, choice.model, exc)
-        return models.get(ChatModelChoice(), None)
+        try:
+            return models.get(ChatModelChoice(), None)
+        except ModelUnavailable as local_exc:
+            return UnavailableChat(f"{exc} {local_exc}" if choice.provider != "local" else str(local_exc))
 
 
 class ChatModels:
@@ -159,6 +174,8 @@ class ChatModels:
         self._cache: dict[str, ChatModel] = {}
 
     def get(self, choice: ChatModelChoice, api_key: str | None) -> ChatModel:
+        if choice.provider == "local" and not self.settings.uses_ollama:
+            raise ModelUnavailable(NO_LOCAL_MODEL)
         if choice.provider in REQUIRES_KEY and not api_key:
             raise ModelUnavailable(f"No API key saved for {PROVIDER_NAMES[choice.provider]}: save one first.")
         if choice.provider != "local" and not choice.model:

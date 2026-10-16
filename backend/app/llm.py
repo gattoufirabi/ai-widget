@@ -1,4 +1,8 @@
-"""Thin client for the local Ollama server: embeddings + streaming chat."""
+"""Thin client for the local Ollama server: embeddings + streaming chat.
+
+Without Ollama (OLLAMA_BASE_URL empty), embeddings go to the embeddings API instead (app/embeddings.py),
+and there is no local chat model: answers come from the AI API picked in the admin panel.
+"""
 import json
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
@@ -6,6 +10,10 @@ from dataclasses import dataclass
 import httpx
 
 from app.config import Settings, get_settings
+from app.embeddings import ApiEmbeddings
+
+NO_LOCAL_MODEL = ("There is no self-hosted model on this server (OLLAMA_BASE_URL is empty): choose an AI API "
+                  "in the admin panel (Settings > AI model).")
 
 EMBED_BATCH_SIZE = 32
 
@@ -21,6 +29,14 @@ class OllamaClient:
         self.settings = settings or get_settings()
         self._timeout = httpx.Timeout(300.0, connect=5.0)
         self._aclient: httpx.AsyncClient | None = None
+        self._api: ApiEmbeddings | None = None
+
+    @property
+    def api(self) -> ApiEmbeddings:
+        """The embeddings API, when there is no Ollama (created on first use: a missing setting fails there)."""
+        if self._api is None:
+            self._api = ApiEmbeddings(self.settings)
+        return self._api
 
     @property
     def aclient(self) -> httpx.AsyncClient:
@@ -32,6 +48,8 @@ class OllamaClient:
     # --- embeddings -------------------------------------------------------
     def embed(self, texts: list[str]) -> list[list[float]]:
         """Synchronous batch embedding (used by ingestion)."""
+        if not self.settings.uses_ollama:
+            return self.api.embed(texts)
         vectors: list[list[float]] = []
         with httpx.Client(base_url=self.settings.ollama_base_url, timeout=self._timeout) as client:
             for i in range(0, len(texts), EMBED_BATCH_SIZE):
@@ -42,6 +60,8 @@ class OllamaClient:
 
     async def aembed(self, texts: list[str]) -> list[list[float]]:
         """Async embedding (used per chat request)."""
+        if not self.settings.uses_ollama:
+            return await self.api.aembed(texts)
         resp = await self.aclient.post("/api/embed", json=self._embed_payload(texts))
         resp.raise_for_status()
         return resp.json()["embeddings"]
@@ -51,6 +71,8 @@ class OllamaClient:
 
     async def list_models(self) -> list[str]:
         """Locally installed Ollama models (chat candidates for the admin panel)."""
+        if not self.settings.uses_ollama:
+            return []
         resp = await self.aclient.get("/api/tags", timeout=5)
         resp.raise_for_status()
         return sorted(m["name"] for m in resp.json().get("models", []))
@@ -60,6 +82,8 @@ class OllamaClient:
                           model: str | None = None) -> AsyncIterator[str]:
         """Yield answer text pieces as Ollama generates them. Fills `stats` when done.
         `model` overrides CHAT_MODEL (a local model picked in the admin panel)."""
+        if not self.settings.uses_ollama:
+            raise RuntimeError(NO_LOCAL_MODEL)
         payload = {
             "model": model or self.settings.chat_model,
             "messages": messages,

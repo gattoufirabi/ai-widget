@@ -13,13 +13,13 @@ sys.stdout.reconfigure(encoding="utf-8")
 from app.config import get_settings  # noqa: E402
 from app.llm import OllamaClient  # noqa: E402
 from app.rag.crawl_site import index_site  # noqa: E402
-from app.rag.store import SITE_PAGES, VectorStore  # noqa: E402
+from app.rag.store import SITE_PAGES, open_store  # noqa: E402
 
 
 def main() -> int:
     settings = get_settings()
     site = sys.argv[1] if len(sys.argv) > 1 else settings.site_url
-    store = VectorStore(settings.chroma_path)
+    store = open_store(settings)
 
     print(f"Site      : {site}\nVector DB : {settings.chroma_path}\n")
     t = time.perf_counter()

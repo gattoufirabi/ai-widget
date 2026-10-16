@@ -14,7 +14,7 @@ sys.stdout.reconfigure(encoding="utf-8")  # Arabic/French output on Windows cons
 from app.chat import ChatRequest, run_chat  # noqa: E402
 from app.config import get_settings  # noqa: E402
 from app.llm import OllamaClient  # noqa: E402
-from app.rag.store import VectorStore  # noqa: E402
+from app.rag.store import VectorStore, open_store  # noqa: E402
 
 
 async def ask(question: str, history: list[dict], store: VectorStore, llm: OllamaClient) -> str:
@@ -42,7 +42,7 @@ async def ask(question: str, history: list[dict], store: VectorStore, llm: Ollam
 
 async def main() -> None:
     settings = get_settings()
-    store, llm = VectorStore(settings.chroma_path), OllamaClient(settings)
+    store, llm = open_store(settings), OllamaClient(settings)
     if len(sys.argv) > 1:
         await ask(" ".join(sys.argv[1:]), [], store, llm)
         return

@@ -1,4 +1,5 @@
-"""Background upkeep, started with the app: purge old conversation logs, re-crawl the website."""
+"""Background upkeep, started with the app: purge old conversation logs, re-crawl the website, and
+re-index the PDFs when their index is empty (e.g. emptied because the embedding model changed)."""
 import asyncio
 import logging
 from datetime import datetime, timedelta, timezone
@@ -9,7 +10,8 @@ from app.config import Settings
 from app.conversation_log import ConversationLog
 from app.llm import OllamaClient
 from app.rag.crawl_site import CRAWL_LOCK, index_site
-from app.rag.store import SITE_PAGES, VectorStore
+from app.rag.ingest_pdf import INGEST_LOCK, sync_folder
+from app.rag.store import DOCUMENTS, SITE_PAGES, VectorStore
 
 log = logging.getLogger(__name__)
 CHECK_EVERY_SECONDS = 3600
@@ -32,6 +34,13 @@ async def run_once(settings: Settings, store: VectorStore, llm: OllamaClient, co
     purged = await run_in_threadpool(conversation_log.purge, settings.log_retention_days)
     if purged:
         log.info("Purged %d conversation(s) older than %d days", purged, settings.log_retention_days)
+
+    if store.count(DOCUMENTS) == 0 and any(settings.pdf_path.rglob("*.pdf")) and INGEST_LOCK.acquire(blocking=False):
+        try:
+            results = await run_in_threadpool(sync_folder, settings.pdf_path, store, llm, settings)
+            log.info("PDF index was empty: %d document(s) indexed", sum(r.chunks > 0 for r in results))
+        finally:
+            INGEST_LOCK.release()
 
     if await run_in_threadpool(crawl_due, store, settings.crawl_interval_hours, datetime.now(timezone.utc)):
         if CRAWL_LOCK.acquire(blocking=False):  # skip if the admin is crawling right now

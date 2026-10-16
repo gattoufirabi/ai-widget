@@ -1,23 +1,25 @@
-# Website assistant, whole stack for ONE client website, WITHOUT an Ollama container: it uses an Ollama
-# that already runs elsewhere, by default the one on this machine (http://host.docker.internal:11434).
+# Website assistant, whole stack for ONE client website, WITHOUT an Ollama container.
+#
+# By default there is no Ollama at all: AI APIs do everything.
+#   - search (embeddings): EMBED_BASE_URL + EMBED_MODEL + EMBED_API_KEY in .env, any OpenAI-compatible
+#     /embeddings API, e.g. OVHcloud AI Endpoints (https://oai.endpoints.kepler.ai.cloud.ovh.net/v1, bge-m3)
+#     or OpenAI (https://api.openai.com/v1, text-embedding-3-small);
+#   - answers: the AI API picked in the admin panel (Settings > AI model), with its key.
+# Or use an Ollama that already runs elsewhere: OLLAMA_URL=http://host.docker.internal:11434 (this machine)
+# or http://gpu-box:11434; it then makes the embeddings (pull CHAT_MODEL and EMBED_MODEL there first).
 #
 #   docker compose -f docker-compose.no-ollama.yml up -d --build
-#   OLLAMA_URL=http://gpu-box:11434 docker compose -f docker-compose.no-ollama.yml up -d --build
 #
-# Search always needs Ollama for the embeddings (EMBED_MODEL, bge-m3), even when a public AI API writes
-# the answers (admin panel, Settings > AI model). Pull the models on that Ollama first:
-#   ollama pull qwen3:8b && ollama pull bge-m3
-# An Ollama on the host must listen on an address containers can reach (OLLAMA_HOST=0.0.0.0 on Linux;
-# Docker Desktop reaches the host's 127.0.0.1). Same services and settings as docker-compose.yml.
+# Same services and settings as docker-compose.yml; see deploy/README.md.
 name: site-assistant
 
 services:
   backend:
     extends: { file: deploy/compose.common.yml, service: backend }
     environment:
-      OLLAMA_BASE_URL: "${OLLAMA_URL:-http://host.docker.internal:11434}"
+      OLLAMA_BASE_URL: "${OLLAMA_URL:-}"  # empty: no Ollama, AI APIs only
     extra_hosts:
-      - "host.docker.internal:host-gateway"  # the host's address (built in on Docker Desktop, needed on Linux)
+      - "host.docker.internal:host-gateway"  # the host's address, for OLLAMA_URL=http://host.docker.internal:11434
 
   chat-ui:
     extends: { file: deploy/compose.common.yml, service: chat-ui }
@@ -37,5 +39,5 @@ volumes:
 networks:
   internal:
     internal: true
-  egress: {}         # the backend reaches the external Ollama through this network
+  egress: {}         # the backend reaches the AI APIs (or the external Ollama) through this network
   web: {}

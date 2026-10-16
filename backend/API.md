@@ -26,9 +26,9 @@ Tests (from `backend/`): `..\.venv\Scripts\python -m pytest -q` (no Ollama neede
 ## `GET /health`
 
 ```json
-{"status": "ok", "ollama": "0.40.4", "chat_model": "qwen3:8b", "embed_model": "bge-m3", "document_chunks": 5}
+{"status": "ok", "ollama": "0.40.4", "chat_model": "qwen3:8b", "embed_model": "bge-m3", "embeddings": "ollama:bge-m3", "document_chunks": 5}
 ```
-`status` is `"degraded"` and `ollama` is `null` when Ollama is unreachable.
+`status` is `"degraded"` and `ollama` is `null` when Ollama is unreachable. Without Ollama (`OLLAMA_BASE_URL` empty): `"ollama": "not used"`, `"chat_model": null`, `"embeddings": "api:<host>:<model>"`.
 
 ## `GET /config`
 
@@ -63,7 +63,7 @@ Public branding for the widget: `{"assistant_name", "greeting": {"en","fr","ar"}
 
 **One install per client website.** The prompt (`app/rag/prompts.py`) is the same for every client; its client-specific parts come from the admin settings (`organization_name`, `business_rules` — one rule per line, same weight as the core rules — and `extra_instructions`) and from `.env` `SITE_PRESET` (`general` | `finance`: investment-advice rules, the EN→FR fund glossary for keyword search, fund-report PDF titles). `GET /config` (public) adds `organization_name` and the per-language `suggestions` (example questions) for the widget, never the rules.
 
-**Chat model** (`app/chat_models.py`, Settings > AI model): `local` (Ollama, default; `model: ""` = `CHAT_MODEL`), `anthropic` (official SDK, effort `low`, server-side refusal fallback on Opus/Sonnet 5.5), `openai`, or `openai_compatible` (any Chat Completions API at `base_url`, e.g. OVHcloud AI Endpoints). Embeddings always stay local (bge-m3), so switching never needs a re-index. Keys: admin panel (`data/provider-keys.json`, git-ignored) first, then `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` / `OPENAI_COMPATIBLE_API_KEY`. A saved choice whose key disappears falls back to the local model. With an API model, the question and the retrieved passages go to that provider. Score a model before switching: `eval_rag.py --model saved` or `--model provider:model [--base-url URL]`.
+**Chat model** (`app/chat_models.py`, Settings > AI model): `local` (Ollama, default; `model: ""` = `CHAT_MODEL`), `anthropic` (official SDK, effort `low`, server-side refusal fallback on Opus/Sonnet 5.5), `openai`, or `openai_compatible` (any Chat Completions API at `base_url`, e.g. OVHcloud AI Endpoints). Embeddings don't depend on this choice (Ollama's bge-m3, or the embeddings API when there is no Ollama), so switching never needs a re-index. Without Ollama, `local` is refused (400) and `GET /admin/models` returns `local_available: false`. Keys: admin panel (`data/provider-keys.json`, git-ignored) first, then `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` / `OPENAI_COMPATIBLE_API_KEY`. A saved choice whose key disappears falls back to the local model (without Ollama, answers then fail with the reason in the server log). With an API model, the question and the retrieved passages go to that provider. Score a model before switching: `eval_rag.py --model saved` or `--model provider:model [--base-url URL]`.
 
 **Conversation log** (`data/conversations.sqlite3`): question, answer, sources, citations, status (`ok`/`error`/`aborted`), timings, language, page URL **without query string**, a random per-tab session id, the chat model that answered (`model`, its label: `local:qwen3:8b`, `anthropic:claude-haiku-5-5`, `openai:…`, `<host>:<model>`) and its token usage (`prompt_tokens`, `completion_tokens`; null when the model reported none, e.g. failed or interrupted answers). No IP addresses. Older databases get the model/token columns added in place on startup (old rows stay null). "Unanswered" = finished without citing any source, or failed.
 

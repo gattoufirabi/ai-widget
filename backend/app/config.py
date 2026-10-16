@@ -3,6 +3,7 @@ import ssl
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
+from urllib.parse import urlparse
 
 import certifi
 
@@ -15,10 +16,18 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=PROJECT_ROOT / ".env", extra="ignore")
 
-    # 127.0.0.1, not localhost: on Windows "localhost" tries IPv6 first and adds ~300 ms per call.
+    # Self-hosted models. 127.0.0.1, not localhost: on Windows "localhost" tries IPv6 first and adds
+    # ~300 ms per call. Empty = no Ollama on this server: embeddings come from EMBED_BASE_URL, and
+    # answers from the AI API picked in the admin panel.
     ollama_base_url: str = "http://127.0.0.1:11434"
     chat_model: str = "qwen3:8b"
-    embed_model: str = "bge-m3"
+    embed_model: str = "bge-m3"  # on Ollama, or at EMBED_BASE_URL when there is no Ollama
+    # Embeddings API (OpenAI-compatible /embeddings), used when OLLAMA_BASE_URL is empty, e.g. OVHcloud AI
+    # Endpoints https://oai.endpoints.kepler.ai.cloud.ovh.net/v1 (bge-m3, as on Ollama) or OpenAI
+    # https://api.openai.com/v1 (text-embedding-3-small). Changing it rebuilds the index.
+    embed_base_url: str = ""
+    # Empty: OPENAI_API_KEY for api.openai.com, OPENAI_COMPATIBLE_API_KEY otherwise
+    embed_api_key: SecretStr | None = None
     # Worst-case prompt ≈ 4.4k tokens (system + 5 chunks + 6 turns + answer).
     # 6144 is the most that keeps qwen3:8b AND bge-m3 loaded together in 8 GB VRAM; at 8192
     # Ollama swaps the two models on every request (+~10 s). Raise it on a bigger server GPU.
@@ -104,6 +113,22 @@ class Settings(BaseSettings):
 
     # Scheduled website re-crawl; 0 = only manual (admin panel / crawl.py)
     crawl_interval_hours: float = 24
+
+    @property
+    def uses_ollama(self) -> bool:
+        return bool(self.ollama_base_url.strip())
+
+    @property
+    def embedder_id(self) -> str:
+        """Which model makes the vectors. The index records it: vectors from another model can't be compared."""
+        if self.uses_ollama:
+            return f"ollama:{self.embed_model}"
+        return f"api:{urlparse(self.embed_base_url).hostname or 'unset'}:{self.embed_model}"
+
+    def embed_key(self) -> str | None:
+        key = self.embed_api_key or (self.openai_api_key if "api.openai.com" in self.embed_base_url
+                                     else self.openai_compatible_api_key)
+        return key.get_secret_value() if key else None
 
     def resolve(self, path: Path) -> Path:
         """Relative paths in .env are relative to the project root, not the CWD."""
