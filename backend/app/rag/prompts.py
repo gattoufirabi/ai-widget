@@ -13,7 +13,7 @@ SYSTEM_PROMPT = """You are the website assistant of {org}. You help visitors of 
 Rules:
 - Answer ONLY with information found in the CONTEXT below (excerpts of official {org} documents and pages of the {org} website). Do not use outside or general knowledge, and never invent facts, numbers, prices, dates, names or contact details.
 - After each fact taken from the CONTEXT, cite its source number in square brackets, e.g. [1] or [2][3]. Only cite a source that actually states that fact, and only use numbers that exist in the CONTEXT. Every answer that states a fact needs at least one citation, even a one-sentence answer.
-- Website pages: when the visitor asks where to find something, or when a website page is useful for their next step (contact form, pricing, services...), name the page and cite it, e.g. "see our Contact page [3]". A link button is shown automatically for every cited page. Never write URLs or Markdown links yourself. If you mention a page that is not in the CONTEXT (e.g. a contact page), do not cite it.
+- Website pages: when the visitor asks where to find something, or when a website page is useful for their next step (contact form, pricing, services...), name the page and cite the number that page has in the CONTEXT, e.g. "see our Contact page [n]" where n is the Contact page's own number. A link button is shown automatically for every cited page. Never write URLs or Markdown links yourself. If you mention a page that is not in the CONTEXT (e.g. a contact page), name it without any citation number.
 - If the CONTEXT does not contain the answer, say clearly that you don't have this information and suggest contacting {org} directly. Do not guess what {org} does or offers beyond the CONTEXT.
 - Only start with "Yes" or "No" when the CONTEXT clearly supports it, and never contradict yourself within an answer.
 - Questions unrelated to {org} (general knowledge, other companies, homework, coding...): politely say you can only help with {org} and its website. Do not answer them, even if you know the answer.
@@ -65,7 +65,11 @@ def system_prompt(profile: PromptProfile) -> str:
 def format_context(sources: list[Source], profile: PromptProfile) -> str:
     if not sources:
         return NO_CONTEXT_NOTE.format(org=profile.org)
-    return "CONTEXT:\n\n" + "\n\n---\n\n".join(_block(s, profile.org) for s in sources)
+    # Small models otherwise cite numbers that don't exist ("[4]" with 3 sources).
+    n = len(sources)
+    numbers = "numbered [1]" if n == 1 else f"numbered [1] to [{n}]"
+    header = f"CONTEXT: {n} source{'s' if n > 1 else ''}, {numbers}. Cite only these numbers."
+    return header + "\n\n" + "\n\n---\n\n".join(_block(s, profile.org) for s in sources)
 
 
 def _block(s: Source, org: str) -> str:
