@@ -180,7 +180,8 @@ async def reindex_documents(settings: Settings = Depends(get_settings), store: V
         with INGEST_LOCK:
             return sync_folder(settings.pdf_path, store, llm, settings)
 
-    return [r.__dict__ for r in await run_in_threadpool(run)]
+    # sync_folder reports a failing PDF in its result; what is left is the embeddings provider failing
+    return [r.__dict__ for r in await _indexing_errors_as_502("Re-indexing", run_in_threadpool(run))]
 
 
 # --- website ------------------------------------------------------------------
@@ -203,10 +204,22 @@ async def crawl_site(settings: Settings = Depends(get_settings), store: VectorSt
     if not CRAWL_LOCK.acquire(blocking=False):
         raise HTTPException(409, "A crawl is already running")
     try:
-        result = await run_in_threadpool(index_site, settings.site_url, store, llm, settings)
+        result = await _indexing_errors_as_502(
+            "The crawl", run_in_threadpool(index_site, settings.site_url, store, llm, settings))
     finally:
         CRAWL_LOCK.release()
     return result.__dict__
+
+
+async def _indexing_errors_as_502(what: str, job):
+    """Embedding failures (provider down, wrong key or model, limits) as a message the admin panel can show,
+    instead of a 500 with a traceback. The site's and PDFs' current entries stay: they are only replaced once
+    the new vectors exist."""
+    try:
+        return await job
+    except (RuntimeError, httpx.HTTPError) as exc:
+        log.warning("%s failed: %s", what, exc)
+        raise HTTPException(502, f"{what} failed: {str(exc)[:400]}") from exc
 
 
 # --- settings, conversations, stats ---------------------------------------------

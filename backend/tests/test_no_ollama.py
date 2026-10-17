@@ -15,6 +15,7 @@ from app.llm import NO_LOCAL_MODEL, OllamaClient
 from app.maintenance import run_once
 from app.rag.store import DOCUMENTS, SITE_PAGES, VectorStore
 from tests.conftest import FakeLLM, fake_vector, make_pdf
+from tests.test_admin import admin, login  # noqa: F401  (fixture)
 
 OVH = "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1"
 
@@ -51,7 +52,7 @@ def test_api_embeddings_batch_keep_order_and_explain_errors(api_settings):
     texts = [f"passage {i}" for i in range(40)]
     vectors = api.embed(texts)
     assert vectors == [fake_vector(t) for t in texts]  # in input order although the API reversed them
-    assert [len(c[2]["input"]) for c in calls] == [32, 8]  # batches
+    assert [len(c[2]["input"]) for c in calls] == [16, 16, 8]  # batches
     assert calls[0][0] == f"{OVH}/embeddings" and calls[0][1] == "Bearer secret"
     assert asyncio.run(api.aembed(["question"])) == [fake_vector("question")]
 
@@ -132,3 +133,36 @@ def test_maintenance_reindexes_pdfs_when_their_index_is_empty(settings, store, t
     quiet = settings.model_copy(update={"crawl_interval_hours": 0})
     asyncio.run(run_once(quiet, store, FakeLLM(), ConversationLog(tmp_path / "log.sqlite3")))
     assert store.count(DOCUMENTS) > 0
+
+
+def test_batches_too_large_for_the_provider_are_split(api_settings):
+    """OVHcloud refuses more than 25 texts per request (400): smaller batches go through, in order."""
+    sizes = []
+
+    def handler(request):
+        texts = json.loads(request.content)["input"]
+        sizes.append(len(texts))
+        if len(texts) > 5:
+            return httpx.Response(400, json={"message": "given batch size overflow maximal one", "info": {"max": 5}})
+        return httpx.Response(200, json={"data": [{"index": i, "embedding": fake_vector(t)} for i, t in enumerate(texts)]})
+    texts = [f"entry {i}" for i in range(20)]
+    assert ApiEmbeddings(api_settings, transport=httpx.MockTransport(handler)).embed(texts) == [fake_vector(t) for t in texts]
+    assert sizes[0] == 16 and max(s for s in sizes if s <= 5) <= 5  # 16 refused, then halves until accepted
+
+    def bad_model(request):
+        return httpx.Response(400, json={"message": "unknown model"})
+    with pytest.raises(RuntimeError, match="unknown model"):  # not a size problem: reported once split to one text
+        ApiEmbeddings(api_settings, transport=httpx.MockTransport(bad_model)).embed(["a", "b", "c"])
+
+
+def test_failed_crawl_is_a_readable_502(admin, monkeypatch):  # noqa: F811
+    from app import admin as admin_module
+    http, _, _ = admin
+    login(http)
+
+    def failing_crawl(*args):
+        raise RuntimeError('Embeddings API failed (400): {"message":"given batch size overflow maximal one"}')
+    monkeypatch.setattr(admin_module, "index_site", failing_crawl)
+    resp = http.post("/admin/site/crawl")
+    assert resp.status_code == 502 and resp.json()["detail"].startswith("The crawl failed: Embeddings API failed (400)")
+    assert http.post("/admin/site/crawl").status_code == 502  # the crawl lock was released
