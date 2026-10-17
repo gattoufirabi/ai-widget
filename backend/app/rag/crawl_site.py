@@ -31,6 +31,15 @@ from app.rag.store import SITE_PAGES, VectorStore
 log = logging.getLogger(__name__)
 
 USER_AGENT = "Website-Assistant-Crawler/1.0"
+# Sent with every request. Some CDNs and firewalls (e.g. Hostinger's) answer 403 to the bare headers of an
+# HTTP library ("Accept: */*" and nothing else) while a browser-like Accept passes.
+REQUEST_HEADERS = {"User-Agent": USER_AGENT,
+                   "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+                   "Accept-Language": "*"}
+# Where sites usually publish their sitemap, after the ones robots.txt declares: the convention, the Yoast/Rank
+# Math index (WordPress) and WordPress's own.
+SITEMAP_PATHS = ["/sitemap.xml", "/sitemap_index.xml", "/wp-sitemap.xml"]
+MAX_SITEMAPS = 50  # a WordPress index lists one sitemap per post type, taxonomy and author, sometimes split
 # One crawl at a time (admin "Crawl now" and the scheduled crawl share it).
 CRAWL_LOCK = threading.Lock()
 # Removed before reading text: repeated on every page or not content.
@@ -102,7 +111,7 @@ class HttpFetcher:
     def __init__(self, client: httpx.Client | None = None, verify: ssl.SSLContext | bool = True):
         self.own = client is None
         self.client = client or httpx.Client(timeout=30, follow_redirects=True, verify=verify,
-                                              headers={"User-Agent": USER_AGENT})
+                                              headers=REQUEST_HEADERS)
 
     def fetch(self, url: str) -> Fetched:
         resp = self.client.get(url)
@@ -191,15 +200,35 @@ def is_route_page(url: str) -> bool:
     return "#/" in url or "#!/" in url
 
 
+def robots_sitemaps(fetcher: Fetcher, root: str) -> list[str]:
+    """Sitemaps declared in robots.txt ("Sitemap: <url>" lines), on this site only."""
+    try:
+        resp = fetcher.fetch(urljoin(root, "/robots.txt"))
+    except Exception:  # no robots.txt, timeouts...: fall back to the usual paths
+        return []
+    if resp.status != 200 or "html" in resp.content_type:  # SPAs answer every path with their HTML shell
+        return []
+    found = [line.split(":", 1)[1].strip() for line in resp.text.splitlines()
+             if line.strip().lower().startswith("sitemap:")]
+    return [url for url in found if url and same_site(url, root)]
+
+
 def sitemap_urls(fetcher: Fetcher, root: str) -> list[str]:
-    """URLs from /sitemap.xml (follows one level of sitemap index). Empty list if none."""
+    """Page URLs from the site's sitemaps: those robots.txt declares, then the usual paths; sitemap
+    indexes are followed. Empty list if none."""
     urls: list[str] = []
-    pending, seen = [urljoin(root, "/sitemap.xml")], set()
-    while pending and len(seen) < 20:
+    candidates = robots_sitemaps(fetcher, root) + [urljoin(root, path) for path in SITEMAP_PATHS]
+    pending, seen = list(dict.fromkeys(candidates)), set()
+    while pending and len(seen) < MAX_SITEMAPS:
         sm = pending.pop(0)
+        if sm in seen:
+            continue
         seen.add(sm)
         try:
             resp = fetcher.fetch(sm)
+            if resp.url != sm and resp.url in seen:  # /sitemap.xml often redirects to an index already read
+                continue
+            seen.add(resp.url)
             if resp.status != 200:
                 continue
             tree = etree.fromstring(resp.text.encode())  # SPAs answer with their HTML shell: not XML
@@ -208,7 +237,8 @@ def sitemap_urls(fetcher: Fetcher, root: str) -> list[str]:
         except Exception as exc:  # browser errors (timeouts...) must not stop the crawl
             log.info("sitemap fetch failed for %s: %s", sm, exc)
             continue
-        for loc in tree.iterfind(".//{*}loc"):
+        # The entries' own <loc> only: WordPress sitemaps also list each page's images (<image:loc>)
+        for loc in tree.iterfind("{*}url/{*}loc" if tree.tag.endswith("urlset") else "{*}sitemap/{*}loc"):
             target = (loc.text or "").strip()
             if not target:
                 continue

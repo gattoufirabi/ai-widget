@@ -221,3 +221,47 @@ def test_unreachable_site_keeps_previous_index(settings, store):
     result = index_site("http://site.test", store, FakeLLM(), settings, fake_site({}))
     assert result.pages == 0 and result.errors
     assert store.collection(SITE_PAGES).count() == before
+
+
+def test_wordpress_sitemaps_from_robots_txt_and_index():
+    """Yoast-style site: robots.txt declares /sitemap_index.xml, /sitemap.xml redirects to it, and the index
+    lists one sitemap per content type."""
+    from app.rag.crawl_site import HttpFetcher, sitemap_urls
+    urlset = "<urlset xmlns='http://www.sitemaps.org/schemas/sitemap/0.9'>{}</urlset>"
+    files = {
+        "/robots.txt": "User-agent: *\nDisallow:\n\nSitemap: http://site.test/sitemap_index.xml\nSitemap: https://other.example/s.xml\n",
+        "/sitemap_index.xml": "<?xml version='1.0'?><?xml-stylesheet type='text/xsl' href='/main-sitemap.xsl'?>"
+                              "<sitemapindex xmlns='http://www.sitemaps.org/schemas/sitemap/0.9'>"
+                              "<sitemap><loc>http://site.test/page-sitemap.xml</loc></sitemap>"
+                              "<sitemap><loc>http://site.test/post-sitemap.xml</loc></sitemap></sitemapindex>",
+        "/page-sitemap.xml": urlset.format("<url><loc>http://site.test/</loc></url><url><loc>http://site.test/contact/</loc>"
+                                           "<image:image xmlns:image='http://www.google.com/schemas/sitemap-image/1.1'>"
+                                           "<image:loc>http://site.test/wp-content/uploads/team.jpg</image:loc></image:image></url>"),
+        "/post-sitemap.xml": urlset.format("<url><loc>http://site.test/blog/hello/</loc></url>"),
+    }
+    requested = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requested.append(request.url.path)
+        if request.url.path == "/sitemap.xml":
+            return httpx.Response(301, headers={"location": "http://site.test/sitemap_index.xml"})
+        if request.url.path in files:
+            return httpx.Response(200, text=files[request.url.path], headers={"content-type": "application/xml"})
+        return httpx.Response(404, text="not found", headers={"content-type": "text/html"})
+
+    fetcher = HttpFetcher(httpx.Client(transport=httpx.MockTransport(handler), follow_redirects=True))
+    assert sitemap_urls(fetcher, "http://site.test/") == [
+        "http://site.test/", "http://site.test/contact", "http://site.test/blog/hello"]
+    assert requested.count("/page-sitemap.xml") == 1  # the index is parsed once, though also redirected to
+
+
+def test_crawler_sends_headers_firewalls_accept():
+    """Some CDNs answer 403 to an HTTP library's bare "Accept: */*" (seen on Hostinger)."""
+    from app.rag.crawl_site import USER_AGENT, HttpFetcher
+    fetcher = HttpFetcher()
+    try:
+        headers = fetcher.client.headers
+        assert headers["user-agent"] == USER_AGENT and headers["accept"].startswith("text/html")
+        assert headers["accept-language"]
+    finally:
+        fetcher.close()
