@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import * as React from "react";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -16,6 +18,18 @@ const chartConfig = {
   answered: { label: "Answered", color: "var(--chart-1)" },
   unanswered: { label: "Unanswered", color: "var(--chart-3)" }
 } satisfies ChartConfig;
+
+const tokenChartConfig = {
+  prompt_tokens: { label: "Input", color: "var(--chart-1)" },
+  completion_tokens: { label: "Output", color: "var(--chart-2)" }
+} satisfies ChartConfig;
+
+const PERIODS = [
+  { days: 1, label: "24 h" },
+  { days: 7, label: "7 days" },
+  { days: 30, label: "30 days" },
+  { days: 90, label: "90 days" }
+];
 
 function Stat({ label, value, hint }: { label: string; value: React.ReactNode; hint?: string }) {
   return (
@@ -30,6 +44,8 @@ function Stat({ label, value, hint }: { label: string; value: React.ReactNode; h
 }
 
 const n = (v: number) => v.toLocaleString();
+/** 1234567 -> "1.2M": for large token counts in the stat cards. */
+const compact = (v: number) => v.toLocaleString(undefined, { notation: "compact", maximumFractionDigits: 1 });
 
 /** Token counts only: multiply by the provider's current price list to estimate API costs. */
 function UsageByModel({ rows }: { rows: ModelUsage[] }) {
@@ -42,7 +58,7 @@ function UsageByModel({ rows }: { rows: ModelUsage[] }) {
       <CardHeader>
         <CardTitle>Usage by model</CardTitle>
         <CardDescription>
-          Tokens sent to (prompt) and written by (completion) each model. Multiply by the provider&apos;s prices to
+          Tokens sent to (input) and written by (output) each model. Multiply by the provider&apos;s prices to
           estimate API costs; local models have no per-token cost.
         </CardDescription>
       </CardHeader>
@@ -55,8 +71,8 @@ function UsageByModel({ rows }: { rows: ModelUsage[] }) {
               <TableRow>
                 <TableHead>Model</TableHead>
                 <TableHead className="text-end">Questions</TableHead>
-                <TableHead className="text-end">Prompt tokens</TableHead>
-                <TableHead className="text-end">Completion tokens</TableHead>
+                <TableHead className="text-end">Input tokens</TableHead>
+                <TableHead className="text-end">Output tokens</TableHead>
                 <TableHead className="text-end">Avg. per question</TableHead>
               </TableRow>
             </TableHeader>
@@ -92,12 +108,20 @@ function UsageByModel({ rows }: { rows: ModelUsage[] }) {
 }
 
 export default function OverviewPage() {
-  const { data, error, loading } = useApi<Stats>("/stats?days=30");
+  const [days, setDays] = React.useState(30);
+  const { data, error, loading } = useApi<Stats>(`/stats?days=${days}`);
   const t = data?.totals;
+  const period = days === 1 ? "last 24 hours" : `last ${days} days`;
 
   return (
     <>
-      <PageHeader title="Overview" description="Last 30 days of conversations with the website assistant." />
+      <PageHeader title="Overview" description={`Conversations with the website assistant, ${period}.`}>
+        {PERIODS.map((p) => (
+          <Button key={p.days} size="sm" variant={p.days === days ? "default" : "outline"} onClick={() => setDays(p.days)}>
+            {p.label}
+          </Button>
+        ))}
+      </PageHeader>
       <ErrorNote message={error} />
 
       {loading || !data ? (
@@ -124,6 +148,29 @@ export default function OverviewPage() {
               label="Knowledge"
               value={data.index.documents}
               hint={`documents (${data.index.document_chunks} passages) · ${data.index.site_entries} website entries`}
+            />
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <Stat
+              label="Tokens"
+              value={compact(t!.prompt_tokens + t!.completion_tokens)}
+              hint={`${n(t!.prompt_tokens + t!.completion_tokens)} input + output, all models`}
+            />
+            <Stat label="Input tokens" value={compact(t!.prompt_tokens)} hint="Sent to the model: rules, sources, history, question" />
+            <Stat label="Output tokens" value={compact(t!.completion_tokens)} hint="Written by the model: the answers" />
+            <Stat
+              label="Tokens per conversation"
+              value={
+                t!.avg_prompt_tokens_per_session == null
+                  ? "—"
+                  : compact(t!.avg_prompt_tokens_per_session + (t!.avg_completion_tokens_per_session ?? 0))
+              }
+              hint={
+                t!.avg_prompt_tokens_per_session == null
+                  ? "Average, once a model reports its usage"
+                  : `Average: ${n(t!.avg_prompt_tokens_per_session)} input + ${n(t!.avg_completion_tokens_per_session ?? 0)} output`
+              }
             />
           </div>
 
@@ -176,6 +223,30 @@ export default function OverviewPage() {
               </CardContent>
             </Card>
           </div>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Tokens per day</CardTitle>
+              <CardDescription>Input (sent to the model) and output (written by it), all models.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {data.per_day.every((d) => !d.prompt_tokens && !d.completion_tokens) ? (
+                <p className="text-muted-foreground py-12 text-center text-sm">No token usage recorded yet.</p>
+              ) : (
+                <ChartContainer config={tokenChartConfig} className="h-64 w-full">
+                  <BarChart data={data.per_day}>
+                    <CartesianGrid vertical={false} />
+                    <XAxis dataKey="day" tickLine={false} axisLine={false} tickFormatter={(d: string) => d.slice(5)} />
+                    <YAxis tickLine={false} axisLine={false} width={48} tickFormatter={compact} />
+                    <ChartTooltip content={<ChartTooltipContent />} />
+                    <ChartLegend content={<ChartLegendContent />} />
+                    <Bar dataKey="prompt_tokens" stackId="t" fill="var(--color-prompt_tokens)" radius={[0, 0, 4, 4]} />
+                    <Bar dataKey="completion_tokens" stackId="t" fill="var(--color-completion_tokens)" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ChartContainer>
+              )}
+            </CardContent>
+          </Card>
 
           <UsageByModel rows={data.per_model} />
 

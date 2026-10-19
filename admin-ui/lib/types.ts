@@ -106,8 +106,21 @@ export type Stats = {
     answer_rate: number | null;
     avg_latency_ms: number | null;
     avg_first_token_ms: number | null;
+    prompt_tokens: number;
+    completion_tokens: number;
+    /** Over conversations whose model reported token usage; null when there are none. */
+    avg_prompt_tokens_per_session: number | null;
+    avg_completion_tokens_per_session: number | null;
   };
-  per_day: { day: string; questions: number; answered: number; errors: number; unanswered: number }[];
+  per_day: {
+    day: string;
+    questions: number;
+    answered: number;
+    errors: number;
+    unanswered: number;
+    prompt_tokens: number;
+    completion_tokens: number;
+  }[];
   per_model: ModelUsage[];
   recent_unanswered: { question: string; created_at: string }[];
   index: { document_chunks: number; documents: number; site_entries: number };

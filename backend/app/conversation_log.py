@@ -104,7 +104,8 @@ class ConversationLog:
             per_day = self._db.execute(
                 f"""SELECT substr(created_at, 1, 10) AS day, COUNT(*) AS questions,
                        SUM(grounded) AS answered, SUM(status = 'error') AS errors,
-                       SUM({UNANSWERED}) AS unanswered
+                       SUM({UNANSWERED}) AS unanswered, COALESCE(SUM(prompt_tokens), 0) AS prompt_tokens,
+                       COALESCE(SUM(completion_tokens), 0) AS completion_tokens
                     FROM conversations WHERE created_at >= ? GROUP BY day ORDER BY day""",
                 (since,),
             ).fetchall()
@@ -112,8 +113,17 @@ class ConversationLog:
                 f"""SELECT COUNT(*) AS questions, COALESCE(SUM(grounded), 0) AS answered,
                        COALESCE(SUM(status = 'error'), 0) AS errors, COALESCE(SUM({UNANSWERED}), 0) AS unanswered,
                        AVG(latency_ms) AS avg_latency_ms, AVG(first_token_ms) AS avg_first_token_ms,
-                       COUNT(DISTINCT session_id) AS sessions
+                       COUNT(DISTINCT session_id) AS sessions, COALESCE(SUM(prompt_tokens), 0) AS prompt_tokens,
+                       COALESCE(SUM(completion_tokens), 0) AS completion_tokens
                     FROM conversations WHERE created_at >= ?""",
+                (since,),
+            ).fetchone()
+            # Per conversation (widget session): only those whose model reported its token usage.
+            per_session = self._db.execute(
+                """SELECT AVG(p) AS avg_prompt, AVG(c) AS avg_completion FROM (
+                       SELECT SUM(prompt_tokens) AS p, COALESCE(SUM(completion_tokens), 0) AS c FROM conversations
+                       WHERE created_at >= ? AND session_id IS NOT NULL AND prompt_tokens IS NOT NULL
+                       GROUP BY session_id)""",
                 (since,),
             ).fetchone()
             per_model = self._db.execute(
@@ -133,6 +143,8 @@ class ConversationLog:
                 "answer_rate": round(t["answered"] / t["questions"], 3) if t["questions"] else None,
                 "avg_latency_ms": round(t["avg_latency_ms"]) if t["avg_latency_ms"] is not None else None,
                 "avg_first_token_ms": round(t["avg_first_token_ms"]) if t["avg_first_token_ms"] is not None else None,
+                "avg_prompt_tokens_per_session": _round(per_session["avg_prompt"]),
+                "avg_completion_tokens_per_session": _round(per_session["avg_completion"]),
             },
             "per_day": [dict(r) for r in per_day],
             # model is null for rows logged before models were recorded
@@ -149,6 +161,10 @@ class ConversationLog:
 # "Unanswered": the assistant finished but cited nothing (no source covered the question), or failed.
 # Aborted answers (visitor left) are not counted.
 UNANSWERED = "(status = 'error' OR (status = 'ok' AND grounded = 0))"
+
+
+def _round(v: float | None) -> int | None:
+    return round(v) if v is not None else None
 
 
 def _row(r: sqlite3.Row) -> dict:

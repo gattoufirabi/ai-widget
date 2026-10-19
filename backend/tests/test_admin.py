@@ -160,6 +160,22 @@ def test_log_migrates_old_database_and_sums_usage_per_model(tmp_path):
     ConversationLog(path)  # reopening an already migrated database is a no-op
 
 
+def test_log_stats_token_totals_and_per_session_average(tmp_path):
+    log = ConversationLog(tmp_path / "l.sqlite3")
+    log.add({"question": "a1", "session_id": "a", "prompt_tokens": 3000, "completion_tokens": 200})
+    log.add({"question": "a2", "session_id": "a", "prompt_tokens": 1000, "completion_tokens": 100})
+    log.add({"question": "b1", "session_id": "b", "prompt_tokens": 2000, "completion_tokens": 100})
+    log.add({"question": "c1", "session_id": "c", "status": "error"})  # no usage: not in the average
+    log.add({"question": "old", "session_id": "d", "prompt_tokens": 9000, "completion_tokens": 900,
+             "created_at": "2000-01-01T00:00:00+00:00"})  # outside the period
+    t = log.stats(days=30)["totals"]
+    assert (t["prompt_tokens"], t["completion_tokens"]) == (6000, 400)
+    assert (t["avg_prompt_tokens_per_session"], t["avg_completion_tokens_per_session"]) == (3000, 200)
+    assert [(d["prompt_tokens"], d["completion_tokens"]) for d in log.stats(days=30)["per_day"]] == [(6000, 400)]
+    empty = ConversationLog(tmp_path / "empty.sqlite3").stats()["totals"]
+    assert empty["prompt_tokens"] == 0 and empty["avg_prompt_tokens_per_session"] is None
+
+
 def test_log_purge_removes_old_rows(tmp_path):
     log = ConversationLog(tmp_path / "l.sqlite3")
     log.add({"question": "old", "created_at": "2000-01-01T00:00:00+00:00"})
