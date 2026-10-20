@@ -19,7 +19,7 @@ For the client's privacy policy and for whoever operates the server.
 **What leaves the server depends on the AI model:**
 - **Self-hosted (Ollama, the default):** nothing. The models run on the server (or on an Ollama the operator runs elsewhere, `OLLAMA_URL`); no question, answer or document is sent to a cloud AI service or any third party.
 - **Public AI API for answers** (Settings > AI model: Anthropic, OpenAI or an OpenAI-compatible API): each visitor question goes to that provider with the last turns of the conversation, the passages retrieved from the PDFs and website, and the business rules. "Draft with AI" (business rules) also sends excerpts of the indexed site and PDFs.
-- **Embeddings API** (no Ollama, `EMBED_BASE_URL`): the text of every PDF passage and website page is sent to that provider when indexed, and each visitor question when searched.
+- **Embeddings without Ollama:** made in Python on the server by default (nothing sent). Only with an **embeddings API** (`EMBED_BASE_URL`): the text of every PDF passage and website page is sent to that provider when indexed, and each visitor question when searched.
 
 With a public API, the client's privacy policy should name the provider and say that questions are processed by it; check the provider's data retention and region (OVHcloud AI Endpoints is hosted in Europe). API keys are stored in `.env` or, when entered in the admin panel, in `data/provider-keys.json`; they are never sent back to the browser.
 

@@ -54,6 +54,11 @@ async def run_once(settings: Settings, store: VectorStore, llm: OllamaClient, co
 
 async def maintenance_loop(settings: Settings, store: VectorStore, llm: OllamaClient,
                            conversation_log: ConversationLog) -> None:
+    if settings.embedder == "python":
+        try:  # load (the first time: download) the embedding model now, not during a visitor's question
+            await run_in_threadpool(llm.embed, ["warm-up"])
+        except Exception:
+            log.exception("Could not load the Python embedding model (EMBED_MODEL=%s)", settings.embed_model)
     while True:
         try:
             await run_once(settings, store, llm, conversation_log)

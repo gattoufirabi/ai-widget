@@ -3,6 +3,7 @@ uvicorn[standard]>=0.30
 httpx>=0.27
 anthropic>=1.0  # Claude, when picked in the admin panel (Settings > AI model)
 ollama>=0.4
+fastembed>=0.9  # embeddings in Python on the CPU (ONNX, no torch) when there is no Ollama
 chromadb>=0.5
 pymupdf>=1.24
 trafilatura>=1.12

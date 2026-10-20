@@ -13,7 +13,7 @@ A chat widget for a company's website that answers visitors from the company's o
 | Part | Folder | Tech |
 |---|---|---|
 | Backend (RAG, crawl, admin API) | `backend/` | Python 3.12, FastAPI, ChromaDB, PyMuPDF + Tesseract |
-| Models | | Ollama: `qwen3:8b` (chat), `bge-m3` (embeddings); or Anthropic / OpenAI / any OpenAI-compatible API for chat, and an OpenAI-compatible embeddings API when there is no Ollama |
+| Models | | Ollama: `qwen3:8b` (chat), `bge-m3` (embeddings); or Anthropic / OpenAI / any OpenAI-compatible API for chat, and, when there is no Ollama, `bge-m3` in Python on the CPU (fastembed) or an OpenAI-compatible embeddings API |
 | Chat widget | `chat-ui/` | Next.js 16, React 19, Tailwind 4 |
 | Admin panel | `admin-ui/` | Next.js 16 |
 | Deployment | `docker-compose*.yml`, `deploy/` | Docker Compose for the whole stack (Ollama on GPU, on CPU, or external); optional Nginx + HTTPS |
@@ -24,7 +24,7 @@ cp .env.example .env              # set SITE_URL, SITE_PRESET, admin password (s
 docker compose up -d --build      # ollama (GPU) + backend + chat widget + admin panel
 ```
 No GPU: `docker compose -f docker-compose.cpu.yml up -d --build`.
-No Ollama at all (AI APIs for search and answers): `docker compose -f docker-compose.no-ollama.yml up -d --build` with `EMBED_BASE_URL` set (see [deploy/README.md](deploy/README.md)).
+No Ollama at all (search embeddings in Python on the CPU, answers from an AI API): `docker compose -f docker-compose.no-ollama.yml up -d --build` (see [deploy/README.md](deploy/README.md)).
 The chat widget is on http://localhost:3001 (its home page shows the live widget) and the admin panel on
 http://localhost:3002. Production, HTTPS and a new client: [deploy/README.md](deploy/README.md).
 

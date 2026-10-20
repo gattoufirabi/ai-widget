@@ -9,9 +9,9 @@ The whole stack runs from **one Compose file** at the project root. Pick the one
 |---|---|---|
 | `docker-compose.yml` (default) | in the stack, on an NVIDIA GPU | production (recommended) |
 | `docker-compose.cpu.yml` | in the stack, on the CPU | no GPU: trying it out, low traffic, or answers from a public AI API |
-| `docker-compose.no-ollama.yml` | none: AI APIs only (or an existing Ollama with `OLLAMA_URL`) | no GPU and no local models: embeddings and answers from APIs |
+| `docker-compose.no-ollama.yml` | none (or an existing Ollama with `OLLAMA_URL`) | no GPU: embeddings in Python on the CPU (or from an API), answers from an AI API |
 
-Search needs an embedding model (bge-m3): Ollama's, or without Ollama an embeddings API (`EMBED_BASE_URL`).
+Search needs an embedding model (bge-m3): Ollama's, or without Ollama the backend's own (Python, on the CPU) or an embeddings API (`EMBED_BASE_URL`).
 The three files share their services (backend, chat-ui, admin-ui, nginx) through `deploy/compose.common.yml`;
 the commands below use the default file, add `-f docker-compose.cpu.yml` (or `.no-ollama.yml`) for another.
 
@@ -48,9 +48,10 @@ backend settings. In `.env` set at least:
 - `COOKIE_SECURE=true` (the default in Compose) once the admin panel is served over HTTPS.
 - On a GPU with ≥ 16 GB you can raise `NUM_CTX=8192` and consider a larger `CHAT_MODEL` (run the eval first).
 - With `docker-compose.no-ollama.yml` (AI APIs only):
-  - **Search:** `EMBED_BASE_URL`, `EMBED_MODEL` and `EMBED_API_KEY`, any OpenAI-compatible `/embeddings` API. OVHcloud AI Endpoints: `https://oai.endpoints.kepler.ai.cloud.ovh.net/v1` with `EMBED_MODEL=bge-m3` (the same model as on Ollama, hosted in Europe); OpenAI: `https://api.openai.com/v1` with `text-embedding-3-small`. Without `EMBED_API_KEY`, `OPENAI_COMPATIBLE_API_KEY` (or `OPENAI_API_KEY` for OpenAI) is used. Anonymous OVHcloud calls work but allow ~2 requests per minute: use a key in production.
+  - **Search:** by default the backend makes the embeddings itself, in Python on the CPU (fastembed, ONNX): nothing to configure, no API key, nothing leaves the server. The first start downloads bge-m3 (~2.3 GB) into the data volume (`models/`); the backend then needs ~3 GB of RAM for it, and indexing ~300 pages takes a few minutes on a few cores (`EMBED_THREADS` limits the cores). A smaller multilingual model: `EMBED_MODEL=sentence-transformers/paraphrase-multilingual-mpnet-base-v2` (~1 GB, less accurate; run the eval).
+  - **Or an embeddings API:** `EMBED_BASE_URL`, `EMBED_MODEL` and `EMBED_API_KEY`, any OpenAI-compatible `/embeddings` API. OVHcloud AI Endpoints: `https://oai.endpoints.kepler.ai.cloud.ovh.net/v1` with `EMBED_MODEL=bge-m3` (the same model as on Ollama, hosted in Europe); OpenAI: `https://api.openai.com/v1` with `text-embedding-3-small`. Without `EMBED_API_KEY`, `OPENAI_COMPATIBLE_API_KEY` (or `OPENAI_API_KEY` for OpenAI) is used. Anonymous OVHcloud calls work but allow ~2 requests per minute: use a key in production.
   - **Answers:** after the first start, pick the AI API and its key in the admin panel (Settings > AI model). "Self-hosted" is disabled, and the assistant can't answer until an API is chosen.
-  - Changing the embedding model (or switching between Ollama and an API) empties the index once; the backend then re-indexes the PDFs and re-crawls the website on its own.
+  - Changing the embedding model (or switching between Ollama, Python and an API, `EMBED_PROVIDER`) empties the index once; the backend then re-indexes the PDFs and re-crawls the website on its own.
   - To use an Ollama that already runs elsewhere instead: `OLLAMA_URL=http://host.docker.internal:11434` (this machine) or `http://gpu-box:11434`, with `CHAT_MODEL` and `EMBED_MODEL` pulled there. An Ollama on a Linux host must listen on an address containers reach (`OLLAMA_HOST=0.0.0.0`, firewalled).
 
 On a platform that takes variables in its UI instead of a file (Dokploy, Coolify...), enter the same

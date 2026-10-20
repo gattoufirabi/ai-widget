@@ -17,11 +17,19 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=PROJECT_ROOT / ".env", extra="ignore")
 
     # Self-hosted models. 127.0.0.1, not localhost: on Windows "localhost" tries IPv6 first and adds
-    # ~300 ms per call. Empty = no Ollama on this server: embeddings come from EMBED_BASE_URL, and
-    # answers from the AI API picked in the admin panel.
+    # ~300 ms per call. Empty = no Ollama on this server: embeddings are made in Python (or come from
+    # EMBED_BASE_URL), and answers from the AI API picked in the admin panel.
     ollama_base_url: str = "http://127.0.0.1:11434"
     chat_model: str = "qwen3:8b"
-    embed_model: str = "bge-m3"  # on Ollama, or at EMBED_BASE_URL when there is no Ollama
+    embed_model: str = "bge-m3"  # on Ollama, in Python, or at EMBED_BASE_URL
+    # Who makes the embeddings (search vectors):
+    # - "auto": Ollama if OLLAMA_BASE_URL is set, else the API at EMBED_BASE_URL if set, else Python;
+    # - "ollama", "api" (EMBED_BASE_URL), or "python": the backend itself, on the CPU (fastembed, ONNX).
+    #   In Python, bge-m3 is BAAI/bge-m3 (~2.3 GB, downloaded once into DATA_DIR/models, ~3 GB of RAM);
+    #   other names are fastembed models, e.g. sentence-transformers/paraphrase-multilingual-mpnet-base-v2.
+    # Changing the provider or the model rebuilds the index.
+    embed_provider: Literal["auto", "ollama", "api", "python"] = "auto"
+    embed_threads: int | None = None  # Python embeddings: CPU threads (empty = all cores)
     # Embeddings API (OpenAI-compatible /embeddings), used when OLLAMA_BASE_URL is empty, e.g. OVHcloud AI
     # Endpoints https://oai.endpoints.kepler.ai.cloud.ovh.net/v1 (bge-m3, as on Ollama) or OpenAI
     # https://api.openai.com/v1 (text-embedding-3-small). Changing it rebuilds the index.
@@ -123,10 +131,21 @@ class Settings(BaseSettings):
         return bool(self.ollama_base_url.strip())
 
     @property
+    def embedder(self) -> str:
+        """Who makes the embeddings: "ollama", "api" or "python" (EMBED_PROVIDER, "auto" resolved)."""
+        if self.embed_provider != "auto":
+            return self.embed_provider
+        if self.uses_ollama:
+            return "ollama"
+        return "api" if self.embed_base_url.strip() else "python"
+
+    @property
     def embedder_id(self) -> str:
         """Which model makes the vectors. The index records it: vectors from another model can't be compared."""
-        if self.uses_ollama:
+        if self.embedder == "ollama":
             return f"ollama:{self.embed_model}"
+        if self.embedder == "python":
+            return f"python:{self.embed_model}"
         return f"api:{urlparse(self.embed_base_url).hostname or 'unset'}:{self.embed_model}"
 
     def embed_key(self) -> str | None:
@@ -162,6 +181,11 @@ class Settings(BaseSettings):
     @property
     def log_path(self) -> Path:
         return self.resolve(self.data_dir) / "conversations.sqlite3"
+
+    @property
+    def models_path(self) -> Path:
+        """Embedding models downloaded for Python embeddings (EMBED_PROVIDER=python)."""
+        return self.resolve(self.data_dir) / "models"
 
 
 def tls_verify(settings: Settings) -> ssl.SSLContext | bool:

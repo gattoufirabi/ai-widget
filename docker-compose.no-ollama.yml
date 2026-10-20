@@ -1,9 +1,11 @@
 # Website assistant, whole stack for ONE client website, WITHOUT an Ollama container.
 #
-# By default there is no Ollama at all: AI APIs do everything.
-#   - search (embeddings): EMBED_BASE_URL + EMBED_MODEL + EMBED_API_KEY in .env, any OpenAI-compatible
-#     /embeddings API, e.g. OVHcloud AI Endpoints (https://oai.endpoints.kepler.ai.cloud.ovh.net/v1, bge-m3)
-#     or OpenAI (https://api.openai.com/v1, text-embedding-3-small);
+# By default there is no Ollama at all:
+#   - search (embeddings): made by the backend in Python on the CPU (bge-m3, downloaded once into the data
+#     volume, ~2.3 GB; the server needs ~3 GB of free RAM for it). Or, with EMBED_BASE_URL (+ EMBED_API_KEY)
+#     in .env, any OpenAI-compatible /embeddings API, e.g. OVHcloud AI Endpoints
+#     (https://oai.endpoints.kepler.ai.cloud.ovh.net/v1, bge-m3) or OpenAI (https://api.openai.com/v1,
+#     text-embedding-3-small);
 #   - answers: the AI API picked in the admin panel (Settings > AI model), with its key.
 # Or use an Ollama that already runs elsewhere: OLLAMA_URL=http://host.docker.internal:11434 (this machine)
 # or http://gpu-box:11434; it then makes the embeddings (pull CHAT_MODEL and EMBED_MODEL there first).
@@ -17,7 +19,7 @@ services:
   backend:
     extends: { file: deploy/compose.common.yml, service: backend }
     environment:
-      OLLAMA_BASE_URL: "${OLLAMA_URL:-}"  # empty: no Ollama, AI APIs only
+      OLLAMA_BASE_URL: "${OLLAMA_URL:-}"  # empty: no Ollama (embeddings in Python or from an API)
     extra_hosts:
       - "host.docker.internal:host-gateway"  # the host's address, for OLLAMA_URL=http://host.docker.internal:11434
 

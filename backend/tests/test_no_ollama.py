@@ -75,6 +75,35 @@ def test_indexing_waits_out_a_rate_limit(api_settings, monkeypatch):
     assert waits == [7.0, 10.0]  # the provider's Retry-After, then the backoff
 
 
+def test_embeddings_are_made_in_python_without_ollama_or_api(settings, api_settings, monkeypatch):
+    import numpy as np
+
+    from app import embeddings
+
+    python_settings = api_settings.model_copy(update={"embed_base_url": ""})
+    assert python_settings.embedder == "python" and python_settings.embedder_id == "python:bge-m3"
+    assert api_settings.embedder == "api" and settings.embedder == "ollama"
+    forced = settings.model_copy(update={"embed_provider": "python"})  # even with Ollama available
+    assert forced.embedder_id == "python:bge-m3"
+
+    loaded = []
+
+    class FakeModel:
+        def embed(self, texts, batch_size):
+            return (np.array(fake_vector(t), dtype=np.float32) for t in texts)
+
+    def fake_load(name, cache_dir, threads):
+        loaded.append((name, cache_dir))
+        return FakeModel()
+    monkeypatch.setattr(embeddings, "_load_model", fake_load)
+    llm = OllamaClient(python_settings)
+    assert isinstance(llm.api, embeddings.PythonEmbeddings)
+    vectors = llm.embed(["page", "autre page"])
+    assert np.allclose(vectors, [fake_vector("page"), fake_vector("autre page")], atol=1e-6)
+    assert np.allclose(asyncio.run(llm.aembed(["question"])), [fake_vector("question")], atol=1e-6)
+    assert loaded[0] == ("bge-m3", str(python_settings.models_path))  # downloaded into the data volume
+
+
 def test_client_uses_the_api_and_has_no_local_chat_without_ollama(api_settings):
     calls = []
     llm = OllamaClient(api_settings)

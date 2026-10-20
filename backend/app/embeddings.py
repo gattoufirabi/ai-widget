@@ -1,14 +1,20 @@
-"""Embeddings from an OpenAI-compatible API (/embeddings), for servers without Ollama.
+"""Embeddings without Ollama: made in Python on the CPU (fastembed, ONNX), or by an OpenAI-compatible API
+(/embeddings). See EMBED_PROVIDER in app/config.py.
 
-The API's vectors replace Ollama's for everything: PDF passages, website pages and questions. The index
-records which model built it (VectorStore), so switching between Ollama and an API rebuilds it.
+These vectors replace Ollama's for everything: PDF passages, website pages and questions. The index
+records which model built it (VectorStore), so switching between Ollama, Python and an API rebuilds it.
 """
 import asyncio
+import logging
+import threading
 import time
 
 import httpx
+from starlette.concurrency import run_in_threadpool
 
 from app.config import Settings
+
+log = logging.getLogger(__name__)
 
 BATCH_SIZE = 16  # texts per request; a provider that refuses that many gets smaller batches (TOO_LARGE)
 RETRY_STATUS = {429, 500, 502, 503, 504}  # rate limit or a passing provider error
@@ -27,7 +33,55 @@ def _wait(resp: httpx.Response, attempt: int) -> float:
 
 
 class EmbeddingsUnavailable(RuntimeError):
-    """No way to make embeddings: no Ollama and no embeddings API configured."""
+    """No way to make embeddings with the current settings."""
+
+
+# EMBED_MODEL names that mean a model fastembed doesn't list itself: (Hugging Face repo, dimension).
+# BAAI/bge-m3 is the model Ollama serves as bge-m3 (multilingual, 8k tokens, MIT licence), here as ONNX.
+CUSTOM_MODELS = {"bge-m3": ("BAAI/bge-m3", 1024), "BAAI/bge-m3": ("BAAI/bge-m3", 1024)}
+PYTHON_BATCH_SIZE = 8  # passages per ONNX run: bigger batches use more RAM for little speed on a CPU
+_models: dict[tuple, object] = {}
+_models_lock = threading.Lock()
+
+
+def _load_model(name: str, cache_dir: str, threads: int | None):
+    """The fastembed model, loaded once per process (the first call downloads it into cache_dir)."""
+    key = (name, cache_dir, threads)
+    with _models_lock:
+        if key not in _models:
+            try:
+                from fastembed import TextEmbedding
+                from fastembed.common.model_description import ModelSource, PoolingType
+            except ImportError as exc:
+                raise EmbeddingsUnavailable("Python embeddings need the fastembed package: pip install fastembed") from exc
+            repo, dim = CUSTOM_MODELS.get(name, (name, 0))
+            if dim and repo not in {m["model"] for m in TextEmbedding.list_supported_models()}:
+                TextEmbedding.add_custom_model(
+                    model=repo, pooling=PoolingType.CLS, normalization=True, sources=ModelSource(hf=repo), dim=dim,
+                    model_file="onnx/model.onnx", additional_files=["onnx/model.onnx_data"], license="mit")
+            log.info("loading embedding model %s (downloaded into %s on first use)", repo, cache_dir)
+            started = time.perf_counter()
+            _models[key] = TextEmbedding(repo, cache_dir=cache_dir, threads=threads)
+            log.info("embedding model %s ready in %.0f s", repo, time.perf_counter() - started)
+        return _models[key]
+
+
+class PythonEmbeddings:
+    """Embeddings made by the backend itself, on the CPU: no Ollama, no API, nothing leaves the server."""
+
+    def __init__(self, settings: Settings):
+        self.model = settings.embed_model
+        self.cache_dir = str(settings.models_path)
+        self.threads = settings.embed_threads
+        self._lock = threading.Lock()  # one ONNX run at a time: parallel runs only compete for the same cores
+
+    def embed(self, texts: list[str]) -> list[list[float]]:
+        model = _load_model(self.model, self.cache_dir, self.threads)
+        with self._lock:
+            return [vector.tolist() for vector in model.embed(texts, batch_size=PYTHON_BATCH_SIZE)]
+
+    async def aembed(self, texts: list[str]) -> list[list[float]]:
+        return await run_in_threadpool(self.embed, texts)
 
 
 class ApiEmbeddings:
