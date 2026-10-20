@@ -21,10 +21,7 @@ services:
       COOKIE_SECURE: "${COOKIE_SECURE:-true}"  # admin cookie over HTTPS only; false for plain-HTTP local tests
       OCR_TESSDATA_DIR: "/usr/share/tesseract-ocr/5/tessdata"  # from the image (Debian tesseract-ocr-fra/-eng)
     volumes:
-      # PDFs, vector index, settings, conversation log. Named volume by default; ASSISTANT_DATA=./data
-      # uses the project's data/ folder instead (e.g. to reuse a local index).
       - ${ASSISTANT_DATA:-assistant-data}:/srv/data
-    # internal for Ollama + the frontends; egress for crawling the website and for public AI APIs
     networks: [internal, egress]
 
   chat-ui:
@@ -32,10 +29,7 @@ services:
     restart: unless-stopped
     environment:
       BACKEND_URL: "http://backend:8000"
-      # Website origin(s) allowed to show the chat, space-separated. Default: only chat-ui's own page.
       FRAME_ANCESTORS: "${FRAME_ANCESTORS:-'self'}"
-    ports:
-      - "${CHAT_BIND:-127.0.0.1}:${CHAT_PORT:-3001}:3000"
     networks: [internal, web]
 
   admin-ui:
@@ -47,27 +41,8 @@ services:
     restart: unless-stopped
     environment:
       BACKEND_URL: "http://backend:8000"
-    ports:
-      - "${ADMIN_BIND:-127.0.0.1}:${ADMIN_PORT:-3002}:3000"
     networks: [internal, web]
 
-  # Optional HTTPS front for a server without its own proxy: add --profile nginx
-  nginx:
-    image: nginx:1.27-alpine
-    profiles: [nginx]
-    restart: unless-stopped
-    ports: ["80:80", "443:443"]
-    environment:
-      CHAT_HOST: "${CHAT_HOST:-chat.example.com}"
-      ADMIN_HOST: "${ADMIN_HOST:-admin.example.com}"
-      ADMIN_ALLOW: "${ADMIN_ALLOW:-0.0.0.0/0}"
-    volumes:
-      - ./nginx.conf.template:/etc/nginx/templates/default.conf.template:ro
-      - ./certs:/etc/nginx/certs:ro
-      - ./certbot-www:/var/www/certbot:ro   # Let's Encrypt HTTP-01 challenges (certbot --webroot)
-    networks: [internal, web]
-
-  # Downloads the models into the stack's Ollama (no-op when already present, ~6.5 GB otherwise).
   ollama-pull:
     image: ollama/ollama:0.40.4
     environment:
