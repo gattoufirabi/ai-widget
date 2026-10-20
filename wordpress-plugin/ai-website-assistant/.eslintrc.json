@@ -1,0 +1,8 @@
+{
+	"root": true,
+	"extends": [ "plugin:@wordpress/eslint-plugin/recommended" ],
+	"rules": {
+		"jsdoc/require-param": "off",
+		"jsdoc/require-param-type": "off"
+	}
+}

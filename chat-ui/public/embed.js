@@ -1,6 +1,9 @@
 /*
  * Website assistant loader. Add to every page of the website:
  *   <script src="https://<chat-host>/embed.js" defer data-position="right" data-lang="fr"></script>
+ * Language: data-lang, else the page's <html lang>, else the browser's. With data-default-lang="fr"
+ * (WordPress plugin): data-lang (the signed-in user's locale), else the browser's languages, else
+ * data-default-lang, else English, keeping only languages the widget supports.
  *
  * Adds a chat button; the chat itself runs in an iframe served by the chat host, so its code and
  * styles can't clash with the site. No dependencies, nothing stored on the site's origin except
@@ -16,7 +19,25 @@
   var chatOrigin = new URL(script.src).origin;
   var data = script.dataset || {};
   var side = data.position === "left" ? "left" : "right";
-  var lang = (data.lang || document.documentElement.lang || navigator.language || "en").slice(0, 2).toLowerCase();
+  var SUPPORTED = ["fr", "en", "ar"];
+
+  function supported(code) {
+    code = String(code || "").slice(0, 2).toLowerCase();
+    return SUPPORTED.indexOf(code) >= 0 ? code : null;
+  }
+
+  function pickLang() {
+    if (data.defaultLang) {
+      // WordPress plugin: the visitor's language first (their WordPress account's, data-lang, then their
+      // browser's), then the site's default language (data-default-lang), then English.
+      var candidates = [data.lang].concat(navigator.languages || [navigator.language], [data.defaultLang]);
+      for (var i = 0; i < candidates.length; i++) if (supported(candidates[i])) return supported(candidates[i]);
+      return "en";
+    }
+    return (data.lang || document.documentElement.lang || navigator.language || "en").slice(0, 2).toLowerCase();
+  }
+
+  var lang = pickLang();
   var OPEN_KEY = "site-assistant-open";
   var Z = 2147483000;
 

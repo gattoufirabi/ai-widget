@@ -1,0 +1,99 @@
+.ai-website-assistant-wrap {
+	.aiwa-tiles {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+		gap: 12px;
+		margin: 16px 0;
+	}
+
+	.aiwa-tile {
+		background: #fff;
+		border: 1px solid #dcdcde;
+		border-radius: 4px;
+		padding: 12px 16px;
+
+		.aiwa-tile-value {
+			font-size: 24px;
+			font-weight: 600;
+			line-height: 1.3;
+		}
+
+		.aiwa-tile-label {
+			color: #646970;
+		}
+	}
+
+	.aiwa-toolbar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px;
+		margin: 12px 0;
+	}
+
+	.aiwa-grid-2 {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+		gap: 16px;
+		margin-bottom: 16px;
+	}
+
+	.aiwa-providers {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+		gap: 8px;
+		margin-bottom: 12px;
+
+		button {
+			height: auto;
+			display: block;
+			text-align: start;
+			white-space: normal;
+			padding: 10px 12px;
+		}
+
+		small {
+			display: block;
+			color: #646970;
+			margin-top: 4px;
+		}
+	}
+
+	.aiwa-answer {
+		white-space: pre-wrap;
+		color: #3c434a;
+	}
+
+	.aiwa-muted {
+		color: #646970;
+	}
+
+	.aiwa-lang {
+		margin-bottom: 12px;
+
+		textarea + * {
+			margin-top: 4px;
+		}
+	}
+
+	.aiwa-draft {
+		border: 1px dashed #c3c4c7;
+		border-radius: 4px;
+		padding: 12px 16px;
+		margin-top: 12px;
+	}
+
+	.aiwa-pre {
+		white-space: pre-wrap;
+		background: #f6f7f7;
+		padding: 8px;
+		max-height: 260px;
+		overflow: auto;
+	}
+
+	td,
+	th {
+		vertical-align: top;
+		overflow-wrap: anywhere;
+	}
+}

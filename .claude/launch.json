@@ -38,6 +38,20 @@
         "8000"
       ],
       "port": 8000
+    },
+    {
+      "name": "wordpress",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "-y",
+        "@wp-playground/cli@3.1.56",
+        "server",
+        "--port=9400",
+        "--login",
+        "--mount=wordpress-plugin/ai-website-assistant:/wordpress/wp-content/plugins/ai-website-assistant",
+        "--blueprint=wordpress-plugin/dev/blueprint.local.json"
+      ],
+      "port": 9400
     }
   ]
 }

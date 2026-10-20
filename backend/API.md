@@ -36,7 +36,7 @@ Public branding for the widget: `{"assistant_name", "greeting": {"en","fr","ar"}
 
 ## Admin API (`/admin/*`, used by admin-ui)
 
-`POST /admin/login {username, password}` sets a signed, HttpOnly `assistant_admin` cookie (`SESSION_HOURS`). Every other route returns 401 without it, and 503 while `ADMIN_PASSWORD_HASH` is empty or `SECRET_KEY` is still `change-me`.
+`POST /admin/login {username, password}` sets a signed, HttpOnly `assistant_admin` cookie (`SESSION_HOURS`). Every other route returns 401 without it, and 503 while `ADMIN_PASSWORD_HASH` is empty or `SECRET_KEY` is still `change-me`. Servers (the WordPress plugin) send `Authorization: Bearer <ADMIN_API_TOKEN>` instead: token access is on only when the token has 32+ characters, and is compared in constant time.
 
 | Route | |
 |---|---|

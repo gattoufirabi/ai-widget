@@ -1,0 +1,4 @@
+ai-website-assistant/node_modules/
+# Contains the dev API token (made by dev/make_blueprint.py)
+dev/blueprint.local.json
+*.zip

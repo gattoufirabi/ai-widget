@@ -1,0 +1,577 @@
+# This file is distributed under the same license as the AI Website Assistant plugin.
+msgid ""
+msgstr ""
+"Project-Id-Version: AI Website Assistant 1.0.0\n"
+"Language-Team: French\n"
+"Language: fr_FR\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+"PO-Revision-Date: 2026-10-20 10:48+0000\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-10-20 10:48+0000\n"
+"X-Domain: ai-website-assistant\n"
+
+msgid "AI Website Assistant"
+msgstr "Assistant IA du site"
+
+msgid "Adds an AI assistant (chat widget) that answers visitors from the website's pages and PDFs, and manages it from the WordPress admin: documents, website index, conversations, settings and AI model."
+msgstr "Ajoute un assistant IA (fenêtre de discussion) qui répond aux visiteurs à partir des pages et des PDF du site, et le gère depuis l’administration WordPress : documents, index du site, conversations, réglages et modèle d’IA."
+
+msgid "StaysaProd"
+msgstr "StaysaProd"
+
+msgid "Overview"
+msgstr "Vue d’ensemble"
+
+msgid "Assistant overview"
+msgstr "Vue d’ensemble de l’assistant"
+
+msgid "Documents"
+msgstr "Documents"
+
+msgid "Website"
+msgstr "Site web"
+
+msgid "Website index"
+msgstr "Index du site web"
+
+msgid "Conversations"
+msgstr "Conversations"
+
+msgid "Settings"
+msgstr "Réglages"
+
+msgid "Assistant settings"
+msgstr "Réglages de l’assistant"
+
+msgid "Connection"
+msgstr "Connexion"
+
+msgid "The plugin's admin pages are not built. Run \"pnpm install && pnpm build\" in the plugin folder, or install the release zip."
+msgstr "Les pages d’administration de l’extension ne sont pas compilées. Lancez « pnpm install && pnpm build » dans le dossier de l’extension, ou installez le zip de la version publiée."
+
+msgid "You are not allowed to manage the assistant."
+msgstr "Vous n’avez pas l’autorisation de gérer l’assistant."
+
+msgid "Assistant connection"
+msgstr "Connexion à l’assistant"
+
+msgid "Connection settings saved."
+msgstr "Réglages de connexion enregistrés."
+
+msgid "Enter the backend address and its API token to manage the assistant from WordPress."
+msgstr "Saisissez l’adresse du serveur de l’assistant et son jeton d’API pour gérer l’assistant depuis WordPress."
+
+#, php-format
+msgid "Connected to the assistant backend (model %1$s, %2$s indexed passages)."
+msgstr "Connecté au serveur de l’assistant (modèle %1$s, %2$s passages indexés)."
+
+msgid "Backend (admin)"
+msgstr "Serveur de l’assistant (administration)"
+
+msgid "Backend address"
+msgstr "Adresse du serveur"
+
+msgid "Where this WordPress server reaches the assistant's admin API: the admin panel's address followed by /api (e.g. https://admin.example.com/api), or the backend itself on a private network (e.g. http://10.0.0.5:8000). Visitors never call it."
+msgstr "Adresse à laquelle ce serveur WordPress joint l’API d’administration de l’assistant : l’adresse du panneau d’administration suivie de /api (ex. https://admin.example.com/api), ou le serveur de l’assistant lui-même sur un réseau privé (ex. http://10.0.0.5:8000). Les visiteurs ne l’appellent jamais."
+
+msgid "API token"
+msgstr "Jeton d’API"
+
+msgid "Set in wp-config.php (AI_WEBSITE_ASSISTANT_API_TOKEN)."
+msgstr "Défini dans wp-config.php (AI_WEBSITE_ASSISTANT_API_TOKEN)."
+
+msgid "•••••••• saved (enter a new token to replace it)"
+msgstr "•••••••• enregistré (saisissez un nouveau jeton pour le remplacer)"
+
+msgid "ADMIN_API_TOKEN from the backend .env"
+msgstr "ADMIN_API_TOKEN du fichier .env du serveur"
+
+msgid "Remove the saved token"
+msgstr "Supprimer le jeton enregistré"
+
+msgid "The same value as ADMIN_API_TOKEN in the backend's .env (at least 32 characters). It is never shown again. You can also define AI_WEBSITE_ASSISTANT_API_TOKEN in wp-config.php."
+msgstr "La même valeur que ADMIN_API_TOKEN dans le fichier .env du serveur (au moins 32 caractères). Il n’est plus jamais affiché. Vous pouvez aussi définir AI_WEBSITE_ASSISTANT_API_TOKEN dans wp-config.php."
+
+msgid "Chat widget"
+msgstr "Fenêtre de discussion"
+
+msgid "Show on the website"
+msgstr "Afficher sur le site"
+
+msgid "Add the chat button to every page"
+msgstr "Ajouter le bouton de discussion sur toutes les pages"
+
+msgid "Chat widget address"
+msgstr "Adresse de la fenêtre de discussion"
+
+#, php-format
+msgid "Public address of the chat-ui server, e.g. https://chat.example.com. Its FRAME_ANCESTORS setting must include this site (%s), or browsers refuse to show the chat."
+msgstr "Adresse publique du serveur chat-ui, par ex. https://chat.example.com. Son réglage FRAME_ANCESTORS doit inclure ce site (%s), sinon les navigateurs refusent d’afficher la discussion."
+
+msgid "Button position"
+msgstr "Position du bouton"
+
+msgid "Bottom right"
+msgstr "En bas à droite"
+
+msgid "Bottom left"
+msgstr "En bas à gauche"
+
+msgid "Language"
+msgstr "Langue"
+
+#, php-format
+msgid "The widget speaks the visitor's language: their own WordPress language if they are signed in, else their browser's, else the site language (%s), else English. Supported: French, English, Arabic."
+msgstr "La fenêtre s’affiche dans la langue du visiteur : sa langue WordPress s’il est connecté, sinon celle de son navigateur, sinon la langue du site (%s), sinon l’anglais. Langues prises en charge : français, anglais, arabe."
+
+msgid "Save connection"
+msgstr "Enregistrer la connexion"
+
+msgid "The assistant backend is not configured: set its address and API token in AI Website Assistant > Connection."
+msgstr "Le serveur de l’assistant n’est pas configuré : renseignez son adresse et son jeton d’API dans Assistant IA du site > Connexion."
+
+#, php-format
+msgid "The assistant backend could not be reached: %s"
+msgstr "Impossible de joindre le serveur de l’assistant : %s"
+
+msgid "The backend rejected the API token: it must equal ADMIN_API_TOKEN in the backend's .env (at least 32 characters)."
+msgstr "Le serveur a refusé le jeton d’API : il doit être identique à ADMIN_API_TOKEN dans le fichier .env du serveur (au moins 32 caractères)."
+
+#, php-format
+msgid "The assistant answered %1$d: %2$s"
+msgstr "L’assistant a répondu %1$d : %2$s"
+
+msgid "This address does not answer like the assistant backend."
+msgstr "Cette adresse ne répond pas comme le serveur de l’assistant."
+
+msgid "This assistant API path is not available."
+msgstr "Ce chemin de l’API de l’assistant n’est pas disponible."
+
+msgid "The upload failed. Check the file size limits of PHP and WordPress."
+msgstr "L’envoi a échoué. Vérifiez les limites de taille de fichier de PHP et de WordPress."
+
+msgid "The request failed."
+msgstr "La requête a échoué."
+
+msgid "The assistant backend is not connected yet."
+msgstr "Le serveur de l’assistant n’est pas encore connecté."
+
+msgid "Set its address and API token"
+msgstr "Renseigner son adresse et son jeton d’API"
+
+msgid "Answered"
+msgstr "Répondu"
+
+msgid "Error"
+msgstr "Erreur"
+
+msgid "Interrupted"
+msgstr "Interrompu"
+
+msgid "What visitors asked and how the assistant answered. Anonymous: no IP addresses or names are stored."
+msgstr "Ce que les visiteurs ont demandé et ce que l’assistant a répondu. Anonyme : aucune adresse IP ni aucun nom n’est conservé."
+
+msgid "Search questions and answers"
+msgstr "Rechercher dans les questions et réponses"
+
+msgid "Unanswered only"
+msgstr "Sans réponse uniquement"
+
+#, php-format
+msgid "%d question(s)"
+msgstr "%d question(s)"
+
+msgid "Question and answer"
+msgstr "Question et réponse"
+
+msgid "Result"
+msgstr "Résultat"
+
+msgid "Model and tokens"
+msgstr "Modèle et jetons"
+
+msgid "Date"
+msgstr "Date"
+
+msgid "No conversations match."
+msgstr "Aucune conversation ne correspond."
+
+msgid "No source cited"
+msgstr "Aucune source citée"
+
+msgid "Newer"
+msgstr "Plus récentes"
+
+msgid "Older"
+msgstr "Plus anciennes"
+
+#, php-format
+msgid "%1$s: %2$d passages"
+msgstr "%1$s : %2$d passages"
+
+#, php-format
+msgid "Delete \"%s\" and its indexed passages?"
+msgstr "Supprimer « %s » et ses passages indexés ?"
+
+#, php-format
+msgid "\"%s\" deleted."
+msgstr "« %s » supprimé."
+
+#, php-format
+msgid "%1$d files checked, %2$d updated."
+msgstr "%1$d fichiers vérifiés, %2$d mis à jour."
+
+msgid "PDFs the assistant answers from. Only add public documents: their text can be quoted to any visitor."
+msgstr "Les PDF à partir desquels l’assistant répond. N’ajoutez que des documents publics : leur texte peut être cité à n’importe quel visiteur."
+
+msgid "Upload PDFs"
+msgstr "Envoyer des PDF"
+
+msgid "Re-index all"
+msgstr "Tout réindexer"
+
+msgid "Document"
+msgstr "Document"
+
+msgid "Passages"
+msgstr "Passages"
+
+msgid "Pages with text"
+msgstr "Pages avec texte"
+
+msgid "Size"
+msgstr "Taille"
+
+msgid "Indexed"
+msgstr "Indexé le"
+
+msgid "Actions"
+msgstr "Actions"
+
+msgid "No documents yet."
+msgstr "Aucun document pour l’instant."
+
+msgid "Not indexed: no readable text (scanned without OCR?)"
+msgstr "Non indexé : aucun texte lisible (document scanné sans OCR ?)"
+
+msgid "View text"
+msgstr "Voir le texte"
+
+msgid "Delete"
+msgstr "Supprimer"
+
+#, php-format
+msgid "Page %d"
+msgstr "Page %d"
+
+msgid "Period"
+msgstr "Période"
+
+msgid "Last 24 hours"
+msgstr "Dernières 24 heures"
+
+#, php-format
+msgid "Last %d days"
+msgstr "%d derniers jours"
+
+#, php-format
+msgid "Answers by %1$s · search with %2$s"
+msgstr "Réponses par %1$s · recherche avec %2$s"
+
+msgid "Questions"
+msgstr "Questions"
+
+msgid "Answered with a source"
+msgstr "Réponses avec source"
+
+msgid "Unanswered"
+msgstr "Sans réponse"
+
+msgid "Visitors (sessions)"
+msgstr "Visiteurs (sessions)"
+
+msgid "First words after"
+msgstr "Premiers mots après"
+
+msgid "Full answer after"
+msgstr "Réponse complète après"
+
+msgid "Tokens (input + output)"
+msgstr "Jetons (entrée + sortie)"
+
+msgid "Input tokens"
+msgstr "Jetons en entrée"
+
+msgid "Output tokens"
+msgstr "Jetons en sortie"
+
+msgid "Input tokens per conversation (average)"
+msgstr "Jetons en entrée par conversation (moyenne)"
+
+msgid "Output tokens per conversation (average)"
+msgstr "Jetons en sortie par conversation (moyenne)"
+
+msgid "Recent unanswered questions"
+msgstr "Questions récentes sans réponse"
+
+msgid "All conversations"
+msgstr "Toutes les conversations"
+
+msgid "None in this period."
+msgstr "Aucune sur cette période."
+
+msgid "Add a document or a website page that answers them, then re-index."
+msgstr "Ajoutez un document ou une page du site qui y répond, puis relancez l’indexation."
+
+msgid "Index"
+msgstr "Index"
+
+msgid "Document passages"
+msgstr "Passages de documents"
+
+msgid "Website entries"
+msgstr "Entrées du site web"
+
+msgid "Usage by model"
+msgstr "Utilisation par modèle"
+
+msgid "Model"
+msgstr "Modèle"
+
+msgid "not recorded"
+msgstr "non enregistré"
+
+msgid "Tokens per day"
+msgstr "Jetons par jour"
+
+msgid "No token usage recorded in this period."
+msgstr "Aucun usage de jetons enregistré sur cette période."
+
+msgid "Day"
+msgstr "Jour"
+
+msgid "Multiply by the provider's prices to estimate API costs; self-hosted models have no per-token cost."
+msgstr "Multipliez par les tarifs du fournisseur pour estimer le coût de l’API ; les modèles auto-hébergés n’ont pas de coût par jeton."
+
+msgid "Self-hosted"
+msgstr "Auto-hébergé"
+
+msgid "A model on the assistant's server (Ollama). Questions never leave your server; fixed monthly cost."
+msgstr "Un modèle sur le serveur de l’assistant (Ollama). Les questions ne quittent jamais votre serveur ; coût mensuel fixe."
+
+msgid "Anthropic (Claude)"
+msgstr "Anthropic (Claude)"
+
+msgid "Claude models through Anthropic's API. Billed per message."
+msgstr "Modèles Claude via l’API d’Anthropic. Facturé par message."
+
+msgid "OpenAI"
+msgstr "OpenAI"
+
+msgid "GPT models through OpenAI's API. Billed per message."
+msgstr "Modèles GPT via l’API d’OpenAI. Facturé par message."
+
+msgid "Other compatible API"
+msgstr "Autre API compatible"
+
+msgid "Any OpenAI-compatible API, e.g. OVHcloud AI Endpoints (open models, hosted in Europe)."
+msgstr "Toute API compatible OpenAI, par ex. OVHcloud AI Endpoints (modèles ouverts, hébergés en Europe)."
+
+msgid "Settings saved. The widget uses them for new conversations."
+msgstr "Réglages enregistrés. La fenêtre de discussion les utilise pour les nouvelles conversations."
+
+msgid "Identity"
+msgstr "Identité"
+
+msgid "Organization name"
+msgstr "Nom de l’organisation"
+
+msgid "How the assistant names the company it works for. Empty: the website's address."
+msgstr "Comment l’assistant nomme l’entreprise pour laquelle il travaille. Vide : l’adresse du site."
+
+msgid "Assistant name"
+msgstr "Nom de l’assistant"
+
+msgid "Main color"
+msgstr "Couleur principale"
+
+msgid "Contact page URL (optional)"
+msgstr "URL de la page de contact (facultative)"
+
+msgid "Greeting"
+msgstr "Message d’accueil"
+
+#, php-format
+msgid "Example questions (%s)"
+msgstr "Questions d’exemple (%s)"
+
+msgid "Example questions, one per line"
+msgstr "Questions d’exemple, une par ligne"
+
+msgid "First message visitors see, and up to 4 example questions (one per line), in the language of the page."
+msgstr "Premier message que voient les visiteurs, et jusqu’à 4 questions d’exemple (une par ligne), dans la langue de la page."
+
+msgid "Extra instructions"
+msgstr "Consignes supplémentaires"
+
+msgid "Added to the assistant's rules: tone, topics to avoid, what to recommend. They can't override the core rules (answer only from the documents and website, cite sources, no invented facts)."
+msgstr "Ajoutées aux règles de l’assistant : ton, sujets à éviter, ce qu’il faut recommander. Elles ne peuvent pas passer outre les règles de base (répondre uniquement à partir des documents et du site, citer les sources, ne rien inventer)."
+
+msgid "Save settings"
+msgstr "Enregistrer les réglages"
+
+msgid "AI model"
+msgstr "Modèle d’IA"
+
+msgid "Which model writes the answers. Search (embeddings) is set on the assistant's server and doesn't change when you switch, so the documents don't need re-indexing."
+msgstr "Le modèle qui rédige les réponses. La recherche (embeddings) est réglée sur le serveur de l’assistant et ne change pas quand vous changez de modèle : inutile de réindexer les documents."
+
+msgid "There is no self-hosted model on the assistant's server (no Ollama). Choose an AI API below, or the assistant can't answer."
+msgstr "Le serveur de l’assistant n’a pas de modèle auto-hébergé (pas d’Ollama). Choisissez une API d’IA ci-dessous, sinon l’assistant ne peut pas répondre."
+
+msgid "Model provider"
+msgstr "Fournisseur du modèle"
+
+#, php-format
+msgid "Server default (%s)"
+msgstr "Valeur par défaut du serveur (%s)"
+
+msgid "Models installed with Ollama on the assistant's server. A larger model must fit in the GPU's memory."
+msgstr "Modèles installés avec Ollama sur le serveur de l’assistant. Un modèle plus grand doit tenir dans la mémoire du GPU."
+
+msgid "The provider's exact name of a chat model (not a safety \"Guard\" or embedding model). Use \"Test this model\" before saving."
+msgstr "Le nom exact, chez le fournisseur, d’un modèle de conversation (pas un modèle de sécurité « Guard » ni d’embedding). Utilisez « Tester ce modèle » avant d’enregistrer."
+
+msgid "API address (base URL)"
+msgstr "Adresse de l’API (URL de base)"
+
+msgid "Use OVHcloud AI Endpoints"
+msgstr "Utiliser OVHcloud AI Endpoints"
+
+#, php-format
+msgid "With this option, each visitor question and the matching passages from your documents are sent to %s. Check with compliance before switching, and keep an eye on the provider's bill."
+msgstr "Avec cette option, chaque question des visiteurs et les passages correspondants de vos documents sont envoyés à %s. Vérifiez auprès de la conformité avant de changer, et surveillez la facture du fournisseur."
+
+msgid "that provider"
+msgstr "ce fournisseur"
+
+msgid "Test this model"
+msgstr "Tester ce modèle"
+
+#, php-format
+msgid "%1$s answered in %2$s s: \"%3$s\""
+msgstr "%1$s a répondu en %2$s s : « %3$s »"
+
+msgid "The choice applies to new answers once you save the settings."
+msgstr "Ce choix s’applique aux nouvelles réponses une fois les réglages enregistrés."
+
+msgid "API key saved."
+msgstr "Clé d’API enregistrée."
+
+msgid "Saved API key removed."
+msgstr "Clé d’API enregistrée supprimée."
+
+msgid "Key saved in the admin panel."
+msgstr "Clé enregistrée dans l’administration."
+
+msgid "Key set in the assistant server's .env file."
+msgstr "Clé définie dans le fichier .env du serveur de l’assistant."
+
+msgid "API key (optional)"
+msgstr "Clé d’API (facultative)"
+
+msgid "API key"
+msgstr "Clé d’API"
+
+msgid "•••••••• (enter a new key to replace it)"
+msgstr "•••••••• (saisissez une nouvelle clé pour la remplacer)"
+
+msgid "Paste the provider's API key"
+msgstr "Collez la clé d’API du fournisseur"
+
+msgid "Save key"
+msgstr "Enregistrer la clé"
+
+msgid "Remove saved key"
+msgstr "Supprimer la clé enregistrée"
+
+msgid "No key yet."
+msgstr "Aucune clé pour l’instant."
+
+msgid "Keys are stored on the assistant server and never shown again."
+msgstr "Les clés sont stockées sur le serveur de l’assistant et ne sont plus jamais affichées."
+
+msgid "OVHcloud AI Endpoints also works without a key, limited to 2 requests per minute: enough to try a model, not for visitors."
+msgstr "OVHcloud AI Endpoints fonctionne aussi sans clé, limité à 2 requêtes par minute : suffisant pour essayer un modèle, pas pour les visiteurs."
+
+msgid "Draft copied into the rules. Review it, then save the settings."
+msgstr "Brouillon copié dans les règles. Relisez-le, puis enregistrez les réglages."
+
+msgid "Business rules"
+msgstr "Règles métier"
+
+msgid "Reading your website…"
+msgstr "Lecture de votre site…"
+
+msgid "Draft with AI"
+msgstr "Proposer avec l’IA"
+
+#, php-format
+msgid "Rules specific to your business, one per line, followed as strictly as the core rules. For example: \"Never quote a price for custom orders: suggest the contact form.\" (%1$d / %2$d characters)"
+msgstr "Règles propres à votre activité, une par ligne, appliquées aussi strictement que les règles de base. Par exemple : « Ne jamais donner de prix pour une commande sur mesure : proposer le formulaire de contact. » (%1$d / %2$d caractères)"
+
+msgid "One rule per line"
+msgstr "Une règle par ligne"
+
+msgid "The AI model is reading your website pages and documents. This takes up to a minute."
+msgstr "Le modèle d’IA lit les pages de votre site et vos documents. Cela prend jusqu’à une minute."
+
+#, php-format
+msgid "Draft by %1$s from %2$d website entries and %3$d documents. Check every rule before using it: the assistant follows them strictly, and the AI can misread your content."
+msgstr "Brouillon de %1$s à partir de %2$d entrées du site et %3$d documents. Vérifiez chaque règle avant de l’utiliser : l’assistant les applique strictement, et l’IA peut mal lire votre contenu."
+
+msgid "Replace my rules"
+msgstr "Remplacer mes règles"
+
+msgid "Use these rules"
+msgstr "Utiliser ces règles"
+
+msgid "Add to my rules"
+msgstr "Ajouter à mes règles"
+
+msgid "Try again"
+msgstr "Réessayer"
+
+msgid "Discard"
+msgstr "Abandonner"
+
+#, php-format
+msgid "%1$d pages read: %2$d entries added, %3$d unchanged, %4$d removed, %5$d errors."
+msgstr "%1$d pages lues : %2$d entrées ajoutées, %3$d inchangées, %4$d supprimées, %5$d erreurs."
+
+#, php-format
+msgid "Pages of %1$s the assistant can link to. Last crawl: %2$s. It is also re-crawled automatically every day."
+msgstr "Pages de %1$s vers lesquelles l’assistant peut renvoyer. Dernière exploration : %2$s. Le site est aussi réexploré automatiquement chaque jour."
+
+msgid "Crawl now"
+msgstr "Explorer maintenant"
+
+msgid "Crawling: this can take several minutes. Keep this page open."
+msgstr "Exploration en cours : cela peut prendre plusieurs minutes. Gardez cette page ouverte."
+
+msgid "Filter pages"
+msgstr "Filtrer les pages"
+
+msgid "Page"
+msgstr "Page"
+
+msgid "Section"
+msgstr "Section"
+
+msgid "Read on"
+msgstr "Lu le"
+
+msgid "whole page"
+msgstr "page entière"

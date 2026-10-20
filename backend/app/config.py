@@ -95,6 +95,10 @@ class Settings(BaseSettings):
     secret_key: str = "change-me"  # signs admin session cookies; admin login is refused until changed
     session_hours: int = 12
     cookie_secure: bool = False  # True in production (HTTPS)
+    # Server-to-server admin access (WordPress plugin): `Authorization: Bearer <token>` on /admin/*.
+    # At least 32 characters, or token access stays off. Generate one with
+    # `python -c "import secrets; print(secrets.token_urlsafe(32))"`.
+    admin_api_token: SecretStr | None = None
     max_upload_mb: int = 50
 
     # Public AI APIs, chosen in the admin panel (Settings > AI model). A key typed in the admin panel

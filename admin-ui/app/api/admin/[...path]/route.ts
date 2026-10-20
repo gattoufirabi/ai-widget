@@ -1,7 +1,8 @@
 // Forwards /api/admin/* to the backend's /admin/* (internal network), passing the session cookie
-// both ways. The browser never talks to the backend directly.
+// both ways. The browser never talks to the backend directly. Servers (the WordPress plugin) call it
+// with `Authorization: Bearer <ADMIN_API_TOKEN>` instead of a cookie; the backend checks either.
 const BACKEND_URL = process.env.BACKEND_URL ?? "http://127.0.0.1:8000";
-const FORWARDED_REQUEST_HEADERS = ["content-type", "cookie", "accept"];
+const FORWARDED_REQUEST_HEADERS = ["content-type", "cookie", "accept", "authorization"];
 const FORWARDED_RESPONSE_HEADERS = ["content-type", "set-cookie", "retry-after"];
 
 async function forward(request: Request, { params }: { params: Promise<{ path: string[] }> }) {

@@ -1,4 +1,5 @@
 """Admin authentication: one admin account from .env, signed session cookie. Standard library only.
+Server-to-server callers (the WordPress plugin) send `Authorization: Bearer <ADMIN_API_TOKEN>` instead.
 
 Password hash format: pbkdf2_sha256:<iterations>:<salt b64>:<hash b64>
 (create one with `backend/scripts/set_admin_password.py`). ":" rather than the usual "$" because
@@ -18,6 +19,8 @@ from app.config import Settings, get_settings
 COOKIE_NAME = "assistant_admin"
 PBKDF2_ITERATIONS = 600_000
 INSECURE_SECRETS = {"", "change-me"}
+MIN_API_TOKEN_CHARS = 32
+API_TOKEN_USER = "api-token"
 
 
 def hash_password(password: str, iterations: int = PBKDF2_ITERATIONS) -> str:
@@ -58,7 +61,18 @@ def admin_configured(settings: Settings) -> bool:
     return bool(settings.admin_password_hash) and settings.secret_key not in INSECURE_SECRETS
 
 
+def api_token_ok(request: Request, settings: Settings) -> bool:
+    """A server (e.g. the WordPress plugin) proves it is trusted with ADMIN_API_TOKEN."""
+    expected = settings.admin_api_token.get_secret_value() if settings.admin_api_token else ""
+    if len(expected) < MIN_API_TOKEN_CHARS:  # unset or too short: token access is off
+        return False
+    scheme, _, given = request.headers.get("authorization", "").partition(" ")
+    return scheme.lower() == "bearer" and hmac.compare_digest(given.strip().encode(), expected.encode())
+
+
 def require_admin(request: Request, settings: Settings = Depends(get_settings)) -> str:
+    if api_token_ok(request, settings):
+        return API_TOKEN_USER
     if not admin_configured(settings):
         raise HTTPException(503, "Admin access is not configured (set ADMIN_PASSWORD_HASH and SECRET_KEY).")
     username = verify_token(request.cookies.get(COOKIE_NAME, ""), settings.secret_key)

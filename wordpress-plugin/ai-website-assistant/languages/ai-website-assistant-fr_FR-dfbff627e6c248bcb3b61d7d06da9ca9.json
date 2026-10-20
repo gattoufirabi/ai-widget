@@ -1,0 +1,425 @@
+{
+ "translation-revision-date": "2026-10-20 10:48+0000",
+ "source": "build/index.js",
+ "domain": "messages",
+ "locale_data": {
+  "messages": {
+   "": {
+    "domain": "messages",
+    "lang": "fr_FR",
+    "plural-forms": "nplurals=2; plural=(n > 1);"
+   },
+   "Documents": [
+    "Documents"
+   ],
+   "The request failed.": [
+    "La requête a échoué."
+   ],
+   "The assistant backend is not connected yet.": [
+    "Le serveur de l’assistant n’est pas encore connecté."
+   ],
+   "Set its address and API token": [
+    "Renseigner son adresse et son jeton d’API"
+   ],
+   "Answered": [
+    "Répondu"
+   ],
+   "Error": [
+    "Erreur"
+   ],
+   "Interrupted": [
+    "Interrompu"
+   ],
+   "What visitors asked and how the assistant answered. Anonymous: no IP addresses or names are stored.": [
+    "Ce que les visiteurs ont demandé et ce que l’assistant a répondu. Anonyme : aucune adresse IP ni aucun nom n’est conservé."
+   ],
+   "Search questions and answers": [
+    "Rechercher dans les questions et réponses"
+   ],
+   "Unanswered only": [
+    "Sans réponse uniquement"
+   ],
+   "%d question(s)": [
+    "%d question(s)"
+   ],
+   "Question and answer": [
+    "Question et réponse"
+   ],
+   "Result": [
+    "Résultat"
+   ],
+   "Model and tokens": [
+    "Modèle et jetons"
+   ],
+   "Date": [
+    "Date"
+   ],
+   "No conversations match.": [
+    "Aucune conversation ne correspond."
+   ],
+   "No source cited": [
+    "Aucune source citée"
+   ],
+   "Newer": [
+    "Plus récentes"
+   ],
+   "Older": [
+    "Plus anciennes"
+   ],
+   "%1$s: %2$d passages": [
+    "%1$s : %2$d passages"
+   ],
+   "Delete \"%s\" and its indexed passages?": [
+    "Supprimer « %s » et ses passages indexés ?"
+   ],
+   "\"%s\" deleted.": [
+    "« %s » supprimé."
+   ],
+   "%1$d files checked, %2$d updated.": [
+    "%1$d fichiers vérifiés, %2$d mis à jour."
+   ],
+   "PDFs the assistant answers from. Only add public documents: their text can be quoted to any visitor.": [
+    "Les PDF à partir desquels l’assistant répond. N’ajoutez que des documents publics : leur texte peut être cité à n’importe quel visiteur."
+   ],
+   "Upload PDFs": [
+    "Envoyer des PDF"
+   ],
+   "Re-index all": [
+    "Tout réindexer"
+   ],
+   "Document": [
+    "Document"
+   ],
+   "Passages": [
+    "Passages"
+   ],
+   "Pages with text": [
+    "Pages avec texte"
+   ],
+   "Size": [
+    "Taille"
+   ],
+   "Indexed": [
+    "Indexé le"
+   ],
+   "Actions": [
+    "Actions"
+   ],
+   "No documents yet.": [
+    "Aucun document pour l’instant."
+   ],
+   "Not indexed: no readable text (scanned without OCR?)": [
+    "Non indexé : aucun texte lisible (document scanné sans OCR ?)"
+   ],
+   "View text": [
+    "Voir le texte"
+   ],
+   "Delete": [
+    "Supprimer"
+   ],
+   "Page %d": [
+    "Page %d"
+   ],
+   "Period": [
+    "Période"
+   ],
+   "Last 24 hours": [
+    "Dernières 24 heures"
+   ],
+   "Last %d days": [
+    "%d derniers jours"
+   ],
+   "Answers by %1$s · search with %2$s": [
+    "Réponses par %1$s · recherche avec %2$s"
+   ],
+   "Questions": [
+    "Questions"
+   ],
+   "Answered with a source": [
+    "Réponses avec source"
+   ],
+   "Unanswered": [
+    "Sans réponse"
+   ],
+   "Visitors (sessions)": [
+    "Visiteurs (sessions)"
+   ],
+   "First words after": [
+    "Premiers mots après"
+   ],
+   "Full answer after": [
+    "Réponse complète après"
+   ],
+   "Tokens (input + output)": [
+    "Jetons (entrée + sortie)"
+   ],
+   "Input tokens": [
+    "Jetons en entrée"
+   ],
+   "Output tokens": [
+    "Jetons en sortie"
+   ],
+   "Input tokens per conversation (average)": [
+    "Jetons en entrée par conversation (moyenne)"
+   ],
+   "Output tokens per conversation (average)": [
+    "Jetons en sortie par conversation (moyenne)"
+   ],
+   "Recent unanswered questions": [
+    "Questions récentes sans réponse"
+   ],
+   "All conversations": [
+    "Toutes les conversations"
+   ],
+   "None in this period.": [
+    "Aucune sur cette période."
+   ],
+   "Add a document or a website page that answers them, then re-index.": [
+    "Ajoutez un document ou une page du site qui y répond, puis relancez l’indexation."
+   ],
+   "Index": [
+    "Index"
+   ],
+   "Document passages": [
+    "Passages de documents"
+   ],
+   "Website entries": [
+    "Entrées du site web"
+   ],
+   "Usage by model": [
+    "Utilisation par modèle"
+   ],
+   "Model": [
+    "Modèle"
+   ],
+   "not recorded": [
+    "non enregistré"
+   ],
+   "Tokens per day": [
+    "Jetons par jour"
+   ],
+   "No token usage recorded in this period.": [
+    "Aucun usage de jetons enregistré sur cette période."
+   ],
+   "Day": [
+    "Jour"
+   ],
+   "Multiply by the provider's prices to estimate API costs; self-hosted models have no per-token cost.": [
+    "Multipliez par les tarifs du fournisseur pour estimer le coût de l’API ; les modèles auto-hébergés n’ont pas de coût par jeton."
+   ],
+   "Self-hosted": [
+    "Auto-hébergé"
+   ],
+   "A model on the assistant's server (Ollama). Questions never leave your server; fixed monthly cost.": [
+    "Un modèle sur le serveur de l’assistant (Ollama). Les questions ne quittent jamais votre serveur ; coût mensuel fixe."
+   ],
+   "Anthropic (Claude)": [
+    "Anthropic (Claude)"
+   ],
+   "Claude models through Anthropic's API. Billed per message.": [
+    "Modèles Claude via l’API d’Anthropic. Facturé par message."
+   ],
+   "OpenAI": [
+    "OpenAI"
+   ],
+   "GPT models through OpenAI's API. Billed per message.": [
+    "Modèles GPT via l’API d’OpenAI. Facturé par message."
+   ],
+   "Other compatible API": [
+    "Autre API compatible"
+   ],
+   "Any OpenAI-compatible API, e.g. OVHcloud AI Endpoints (open models, hosted in Europe).": [
+    "Toute API compatible OpenAI, par ex. OVHcloud AI Endpoints (modèles ouverts, hébergés en Europe)."
+   ],
+   "Settings saved. The widget uses them for new conversations.": [
+    "Réglages enregistrés. La fenêtre de discussion les utilise pour les nouvelles conversations."
+   ],
+   "Identity": [
+    "Identité"
+   ],
+   "Organization name": [
+    "Nom de l’organisation"
+   ],
+   "How the assistant names the company it works for. Empty: the website's address.": [
+    "Comment l’assistant nomme l’entreprise pour laquelle il travaille. Vide : l’adresse du site."
+   ],
+   "Assistant name": [
+    "Nom de l’assistant"
+   ],
+   "Main color": [
+    "Couleur principale"
+   ],
+   "Contact page URL (optional)": [
+    "URL de la page de contact (facultative)"
+   ],
+   "Greeting": [
+    "Message d’accueil"
+   ],
+   "Example questions (%s)": [
+    "Questions d’exemple (%s)"
+   ],
+   "Example questions, one per line": [
+    "Questions d’exemple, une par ligne"
+   ],
+   "First message visitors see, and up to 4 example questions (one per line), in the language of the page.": [
+    "Premier message que voient les visiteurs, et jusqu’à 4 questions d’exemple (une par ligne), dans la langue de la page."
+   ],
+   "Extra instructions": [
+    "Consignes supplémentaires"
+   ],
+   "Added to the assistant's rules: tone, topics to avoid, what to recommend. They can't override the core rules (answer only from the documents and website, cite sources, no invented facts).": [
+    "Ajoutées aux règles de l’assistant : ton, sujets à éviter, ce qu’il faut recommander. Elles ne peuvent pas passer outre les règles de base (répondre uniquement à partir des documents et du site, citer les sources, ne rien inventer)."
+   ],
+   "Save settings": [
+    "Enregistrer les réglages"
+   ],
+   "AI model": [
+    "Modèle d’IA"
+   ],
+   "Which model writes the answers. Search (embeddings) is set on the assistant's server and doesn't change when you switch, so the documents don't need re-indexing.": [
+    "Le modèle qui rédige les réponses. La recherche (embeddings) est réglée sur le serveur de l’assistant et ne change pas quand vous changez de modèle : inutile de réindexer les documents."
+   ],
+   "There is no self-hosted model on the assistant's server (no Ollama). Choose an AI API below, or the assistant can't answer.": [
+    "Le serveur de l’assistant n’a pas de modèle auto-hébergé (pas d’Ollama). Choisissez une API d’IA ci-dessous, sinon l’assistant ne peut pas répondre."
+   ],
+   "Model provider": [
+    "Fournisseur du modèle"
+   ],
+   "Server default (%s)": [
+    "Valeur par défaut du serveur (%s)"
+   ],
+   "Models installed with Ollama on the assistant's server. A larger model must fit in the GPU's memory.": [
+    "Modèles installés avec Ollama sur le serveur de l’assistant. Un modèle plus grand doit tenir dans la mémoire du GPU."
+   ],
+   "The provider's exact name of a chat model (not a safety \"Guard\" or embedding model). Use \"Test this model\" before saving.": [
+    "Le nom exact, chez le fournisseur, d’un modèle de conversation (pas un modèle de sécurité « Guard » ni d’embedding). Utilisez « Tester ce modèle » avant d’enregistrer."
+   ],
+   "API address (base URL)": [
+    "Adresse de l’API (URL de base)"
+   ],
+   "Use OVHcloud AI Endpoints": [
+    "Utiliser OVHcloud AI Endpoints"
+   ],
+   "With this option, each visitor question and the matching passages from your documents are sent to %s. Check with compliance before switching, and keep an eye on the provider's bill.": [
+    "Avec cette option, chaque question des visiteurs et les passages correspondants de vos documents sont envoyés à %s. Vérifiez auprès de la conformité avant de changer, et surveillez la facture du fournisseur."
+   ],
+   "that provider": [
+    "ce fournisseur"
+   ],
+   "Test this model": [
+    "Tester ce modèle"
+   ],
+   "%1$s answered in %2$s s: \"%3$s\"": [
+    "%1$s a répondu en %2$s s : « %3$s »"
+   ],
+   "The choice applies to new answers once you save the settings.": [
+    "Ce choix s’applique aux nouvelles réponses une fois les réglages enregistrés."
+   ],
+   "API key saved.": [
+    "Clé d’API enregistrée."
+   ],
+   "Saved API key removed.": [
+    "Clé d’API enregistrée supprimée."
+   ],
+   "Key saved in the admin panel.": [
+    "Clé enregistrée dans l’administration."
+   ],
+   "Key set in the assistant server's .env file.": [
+    "Clé définie dans le fichier .env du serveur de l’assistant."
+   ],
+   "API key (optional)": [
+    "Clé d’API (facultative)"
+   ],
+   "API key": [
+    "Clé d’API"
+   ],
+   "•••••••• (enter a new key to replace it)": [
+    "•••••••• (saisissez une nouvelle clé pour la remplacer)"
+   ],
+   "Paste the provider's API key": [
+    "Collez la clé d’API du fournisseur"
+   ],
+   "Save key": [
+    "Enregistrer la clé"
+   ],
+   "Remove saved key": [
+    "Supprimer la clé enregistrée"
+   ],
+   "No key yet.": [
+    "Aucune clé pour l’instant."
+   ],
+   "Keys are stored on the assistant server and never shown again.": [
+    "Les clés sont stockées sur le serveur de l’assistant et ne sont plus jamais affichées."
+   ],
+   "OVHcloud AI Endpoints also works without a key, limited to 2 requests per minute: enough to try a model, not for visitors.": [
+    "OVHcloud AI Endpoints fonctionne aussi sans clé, limité à 2 requêtes par minute : suffisant pour essayer un modèle, pas pour les visiteurs."
+   ],
+   "Draft copied into the rules. Review it, then save the settings.": [
+    "Brouillon copié dans les règles. Relisez-le, puis enregistrez les réglages."
+   ],
+   "Business rules": [
+    "Règles métier"
+   ],
+   "Reading your website…": [
+    "Lecture de votre site…"
+   ],
+   "Draft with AI": [
+    "Proposer avec l’IA"
+   ],
+   "Rules specific to your business, one per line, followed as strictly as the core rules. For example: \"Never quote a price for custom orders: suggest the contact form.\" (%1$d / %2$d characters)": [
+    "Règles propres à votre activité, une par ligne, appliquées aussi strictement que les règles de base. Par exemple : « Ne jamais donner de prix pour une commande sur mesure : proposer le formulaire de contact. » (%1$d / %2$d caractères)"
+   ],
+   "One rule per line": [
+    "Une règle par ligne"
+   ],
+   "The AI model is reading your website pages and documents. This takes up to a minute.": [
+    "Le modèle d’IA lit les pages de votre site et vos documents. Cela prend jusqu’à une minute."
+   ],
+   "Draft by %1$s from %2$d website entries and %3$d documents. Check every rule before using it: the assistant follows them strictly, and the AI can misread your content.": [
+    "Brouillon de %1$s à partir de %2$d entrées du site et %3$d documents. Vérifiez chaque règle avant de l’utiliser : l’assistant les applique strictement, et l’IA peut mal lire votre contenu."
+   ],
+   "Replace my rules": [
+    "Remplacer mes règles"
+   ],
+   "Use these rules": [
+    "Utiliser ces règles"
+   ],
+   "Add to my rules": [
+    "Ajouter à mes règles"
+   ],
+   "Try again": [
+    "Réessayer"
+   ],
+   "Discard": [
+    "Abandonner"
+   ],
+   "%1$d pages read: %2$d entries added, %3$d unchanged, %4$d removed, %5$d errors.": [
+    "%1$d pages lues : %2$d entrées ajoutées, %3$d inchangées, %4$d supprimées, %5$d erreurs."
+   ],
+   "Pages of %1$s the assistant can link to. Last crawl: %2$s. It is also re-crawled automatically every day.": [
+    "Pages de %1$s vers lesquelles l’assistant peut renvoyer. Dernière exploration : %2$s. Le site est aussi réexploré automatiquement chaque jour."
+   ],
+   "Crawl now": [
+    "Explorer maintenant"
+   ],
+   "Crawling: this can take several minutes. Keep this page open.": [
+    "Exploration en cours : cela peut prendre plusieurs minutes. Gardez cette page ouverte."
+   ],
+   "Filter pages": [
+    "Filtrer les pages"
+   ],
+   "Page": [
+    "Page"
+   ],
+   "Section": [
+    "Section"
+   ],
+   "Read on": [
+    "Lu le"
+   ],
+   "whole page": [
+    "page entière"
+   ]
+  }
+ }
+}

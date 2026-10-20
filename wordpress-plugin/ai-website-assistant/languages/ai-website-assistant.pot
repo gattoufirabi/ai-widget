@@ -1,0 +1,573 @@
+# This file is distributed under the same license as the AI Website Assistant plugin.
+msgid ""
+msgstr ""
+"Project-Id-Version: AI Website Assistant 1.0.0\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-10-20 10:48+0000\n"
+"X-Domain: ai-website-assistant\n"
+
+msgid "AI Website Assistant"
+msgstr ""
+
+msgid "Adds an AI assistant (chat widget) that answers visitors from the website's pages and PDFs, and manages it from the WordPress admin: documents, website index, conversations, settings and AI model."
+msgstr ""
+
+msgid "StaysaProd"
+msgstr ""
+
+msgid "Overview"
+msgstr ""
+
+msgid "Assistant overview"
+msgstr ""
+
+msgid "Documents"
+msgstr ""
+
+msgid "Website"
+msgstr ""
+
+msgid "Website index"
+msgstr ""
+
+msgid "Conversations"
+msgstr ""
+
+msgid "Settings"
+msgstr ""
+
+msgid "Assistant settings"
+msgstr ""
+
+msgid "Connection"
+msgstr ""
+
+msgid "The plugin's admin pages are not built. Run \"pnpm install && pnpm build\" in the plugin folder, or install the release zip."
+msgstr ""
+
+msgid "You are not allowed to manage the assistant."
+msgstr ""
+
+msgid "Assistant connection"
+msgstr ""
+
+msgid "Connection settings saved."
+msgstr ""
+
+msgid "Enter the backend address and its API token to manage the assistant from WordPress."
+msgstr ""
+
+#, php-format
+msgid "Connected to the assistant backend (model %1$s, %2$s indexed passages)."
+msgstr ""
+
+msgid "Backend (admin)"
+msgstr ""
+
+msgid "Backend address"
+msgstr ""
+
+msgid "Where this WordPress server reaches the assistant's admin API: the admin panel's address followed by /api (e.g. https://admin.example.com/api), or the backend itself on a private network (e.g. http://10.0.0.5:8000). Visitors never call it."
+msgstr ""
+
+msgid "API token"
+msgstr ""
+
+msgid "Set in wp-config.php (AI_WEBSITE_ASSISTANT_API_TOKEN)."
+msgstr ""
+
+msgid "•••••••• saved (enter a new token to replace it)"
+msgstr ""
+
+msgid "ADMIN_API_TOKEN from the backend .env"
+msgstr ""
+
+msgid "Remove the saved token"
+msgstr ""
+
+msgid "The same value as ADMIN_API_TOKEN in the backend's .env (at least 32 characters). It is never shown again. You can also define AI_WEBSITE_ASSISTANT_API_TOKEN in wp-config.php."
+msgstr ""
+
+msgid "Chat widget"
+msgstr ""
+
+msgid "Show on the website"
+msgstr ""
+
+msgid "Add the chat button to every page"
+msgstr ""
+
+msgid "Chat widget address"
+msgstr ""
+
+#, php-format
+msgid "Public address of the chat-ui server, e.g. https://chat.example.com. Its FRAME_ANCESTORS setting must include this site (%s), or browsers refuse to show the chat."
+msgstr ""
+
+msgid "Button position"
+msgstr ""
+
+msgid "Bottom right"
+msgstr ""
+
+msgid "Bottom left"
+msgstr ""
+
+msgid "Language"
+msgstr ""
+
+#, php-format
+msgid "The widget speaks the visitor's language: their own WordPress language if they are signed in, else their browser's, else the site language (%s), else English. Supported: French, English, Arabic."
+msgstr ""
+
+msgid "Save connection"
+msgstr ""
+
+msgid "The assistant backend is not configured: set its address and API token in AI Website Assistant > Connection."
+msgstr ""
+
+#, php-format
+msgid "The assistant backend could not be reached: %s"
+msgstr ""
+
+msgid "The backend rejected the API token: it must equal ADMIN_API_TOKEN in the backend's .env (at least 32 characters)."
+msgstr ""
+
+#, php-format
+msgid "The assistant answered %1$d: %2$s"
+msgstr ""
+
+msgid "This address does not answer like the assistant backend."
+msgstr ""
+
+msgid "This assistant API path is not available."
+msgstr ""
+
+msgid "The upload failed. Check the file size limits of PHP and WordPress."
+msgstr ""
+
+msgid "The request failed."
+msgstr ""
+
+msgid "The assistant backend is not connected yet."
+msgstr ""
+
+msgid "Set its address and API token"
+msgstr ""
+
+msgid "Answered"
+msgstr ""
+
+msgid "Error"
+msgstr ""
+
+msgid "Interrupted"
+msgstr ""
+
+msgid "What visitors asked and how the assistant answered. Anonymous: no IP addresses or names are stored."
+msgstr ""
+
+msgid "Search questions and answers"
+msgstr ""
+
+msgid "Unanswered only"
+msgstr ""
+
+#, php-format
+msgid "%d question(s)"
+msgstr ""
+
+msgid "Question and answer"
+msgstr ""
+
+msgid "Result"
+msgstr ""
+
+msgid "Model and tokens"
+msgstr ""
+
+msgid "Date"
+msgstr ""
+
+msgid "No conversations match."
+msgstr ""
+
+msgid "No source cited"
+msgstr ""
+
+msgid "Newer"
+msgstr ""
+
+msgid "Older"
+msgstr ""
+
+#, php-format
+msgid "%1$s: %2$d passages"
+msgstr ""
+
+#, php-format
+msgid "Delete \"%s\" and its indexed passages?"
+msgstr ""
+
+#, php-format
+msgid "\"%s\" deleted."
+msgstr ""
+
+#, php-format
+msgid "%1$d files checked, %2$d updated."
+msgstr ""
+
+msgid "PDFs the assistant answers from. Only add public documents: their text can be quoted to any visitor."
+msgstr ""
+
+msgid "Upload PDFs"
+msgstr ""
+
+msgid "Re-index all"
+msgstr ""
+
+msgid "Document"
+msgstr ""
+
+msgid "Passages"
+msgstr ""
+
+msgid "Pages with text"
+msgstr ""
+
+msgid "Size"
+msgstr ""
+
+msgid "Indexed"
+msgstr ""
+
+msgid "Actions"
+msgstr ""
+
+msgid "No documents yet."
+msgstr ""
+
+msgid "Not indexed: no readable text (scanned without OCR?)"
+msgstr ""
+
+msgid "View text"
+msgstr ""
+
+msgid "Delete"
+msgstr ""
+
+#, php-format
+msgid "Page %d"
+msgstr ""
+
+msgid "Period"
+msgstr ""
+
+msgid "Last 24 hours"
+msgstr ""
+
+#, php-format
+msgid "Last %d days"
+msgstr ""
+
+#, php-format
+msgid "Answers by %1$s · search with %2$s"
+msgstr ""
+
+msgid "Questions"
+msgstr ""
+
+msgid "Answered with a source"
+msgstr ""
+
+msgid "Unanswered"
+msgstr ""
+
+msgid "Visitors (sessions)"
+msgstr ""
+
+msgid "First words after"
+msgstr ""
+
+msgid "Full answer after"
+msgstr ""
+
+msgid "Tokens (input + output)"
+msgstr ""
+
+msgid "Input tokens"
+msgstr ""
+
+msgid "Output tokens"
+msgstr ""
+
+msgid "Input tokens per conversation (average)"
+msgstr ""
+
+msgid "Output tokens per conversation (average)"
+msgstr ""
+
+msgid "Recent unanswered questions"
+msgstr ""
+
+msgid "All conversations"
+msgstr ""
+
+msgid "None in this period."
+msgstr ""
+
+msgid "Add a document or a website page that answers them, then re-index."
+msgstr ""
+
+msgid "Index"
+msgstr ""
+
+msgid "Document passages"
+msgstr ""
+
+msgid "Website entries"
+msgstr ""
+
+msgid "Usage by model"
+msgstr ""
+
+msgid "Model"
+msgstr ""
+
+msgid "not recorded"
+msgstr ""
+
+msgid "Tokens per day"
+msgstr ""
+
+msgid "No token usage recorded in this period."
+msgstr ""
+
+msgid "Day"
+msgstr ""
+
+msgid "Multiply by the provider's prices to estimate API costs; self-hosted models have no per-token cost."
+msgstr ""
+
+msgid "Self-hosted"
+msgstr ""
+
+msgid "A model on the assistant's server (Ollama). Questions never leave your server; fixed monthly cost."
+msgstr ""
+
+msgid "Anthropic (Claude)"
+msgstr ""
+
+msgid "Claude models through Anthropic's API. Billed per message."
+msgstr ""
+
+msgid "OpenAI"
+msgstr ""
+
+msgid "GPT models through OpenAI's API. Billed per message."
+msgstr ""
+
+msgid "Other compatible API"
+msgstr ""
+
+msgid "Any OpenAI-compatible API, e.g. OVHcloud AI Endpoints (open models, hosted in Europe)."
+msgstr ""
+
+msgid "Settings saved. The widget uses them for new conversations."
+msgstr ""
+
+msgid "Identity"
+msgstr ""
+
+msgid "Organization name"
+msgstr ""
+
+msgid "How the assistant names the company it works for. Empty: the website's address."
+msgstr ""
+
+msgid "Assistant name"
+msgstr ""
+
+msgid "Main color"
+msgstr ""
+
+msgid "Contact page URL (optional)"
+msgstr ""
+
+msgid "Greeting"
+msgstr ""
+
+#, php-format
+msgid "Example questions (%s)"
+msgstr ""
+
+msgid "Example questions, one per line"
+msgstr ""
+
+msgid "First message visitors see, and up to 4 example questions (one per line), in the language of the page."
+msgstr ""
+
+msgid "Extra instructions"
+msgstr ""
+
+msgid "Added to the assistant's rules: tone, topics to avoid, what to recommend. They can't override the core rules (answer only from the documents and website, cite sources, no invented facts)."
+msgstr ""
+
+msgid "Save settings"
+msgstr ""
+
+msgid "AI model"
+msgstr ""
+
+msgid "Which model writes the answers. Search (embeddings) is set on the assistant's server and doesn't change when you switch, so the documents don't need re-indexing."
+msgstr ""
+
+msgid "There is no self-hosted model on the assistant's server (no Ollama). Choose an AI API below, or the assistant can't answer."
+msgstr ""
+
+msgid "Model provider"
+msgstr ""
+
+#, php-format
+msgid "Server default (%s)"
+msgstr ""
+
+msgid "Models installed with Ollama on the assistant's server. A larger model must fit in the GPU's memory."
+msgstr ""
+
+msgid "The provider's exact name of a chat model (not a safety \"Guard\" or embedding model). Use \"Test this model\" before saving."
+msgstr ""
+
+msgid "API address (base URL)"
+msgstr ""
+
+msgid "Use OVHcloud AI Endpoints"
+msgstr ""
+
+#, php-format
+msgid "With this option, each visitor question and the matching passages from your documents are sent to %s. Check with compliance before switching, and keep an eye on the provider's bill."
+msgstr ""
+
+msgid "that provider"
+msgstr ""
+
+msgid "Test this model"
+msgstr ""
+
+#, php-format
+msgid "%1$s answered in %2$s s: \"%3$s\""
+msgstr ""
+
+msgid "The choice applies to new answers once you save the settings."
+msgstr ""
+
+msgid "API key saved."
+msgstr ""
+
+msgid "Saved API key removed."
+msgstr ""
+
+msgid "Key saved in the admin panel."
+msgstr ""
+
+msgid "Key set in the assistant server's .env file."
+msgstr ""
+
+msgid "API key (optional)"
+msgstr ""
+
+msgid "API key"
+msgstr ""
+
+msgid "•••••••• (enter a new key to replace it)"
+msgstr ""
+
+msgid "Paste the provider's API key"
+msgstr ""
+
+msgid "Save key"
+msgstr ""
+
+msgid "Remove saved key"
+msgstr ""
+
+msgid "No key yet."
+msgstr ""
+
+msgid "Keys are stored on the assistant server and never shown again."
+msgstr ""
+
+msgid "OVHcloud AI Endpoints also works without a key, limited to 2 requests per minute: enough to try a model, not for visitors."
+msgstr ""
+
+msgid "Draft copied into the rules. Review it, then save the settings."
+msgstr ""
+
+msgid "Business rules"
+msgstr ""
+
+msgid "Reading your website…"
+msgstr ""
+
+msgid "Draft with AI"
+msgstr ""
+
+#, php-format
+msgid "Rules specific to your business, one per line, followed as strictly as the core rules. For example: \"Never quote a price for custom orders: suggest the contact form.\" (%1$d / %2$d characters)"
+msgstr ""
+
+msgid "One rule per line"
+msgstr ""
+
+msgid "The AI model is reading your website pages and documents. This takes up to a minute."
+msgstr ""
+
+#, php-format
+msgid "Draft by %1$s from %2$d website entries and %3$d documents. Check every rule before using it: the assistant follows them strictly, and the AI can misread your content."
+msgstr ""
+
+msgid "Replace my rules"
+msgstr ""
+
+msgid "Use these rules"
+msgstr ""
+
+msgid "Add to my rules"
+msgstr ""
+
+msgid "Try again"
+msgstr ""
+
+msgid "Discard"
+msgstr ""
+
+#, php-format
+msgid "%1$d pages read: %2$d entries added, %3$d unchanged, %4$d removed, %5$d errors."
+msgstr ""
+
+#, php-format
+msgid "Pages of %1$s the assistant can link to. Last crawl: %2$s. It is also re-crawled automatically every day."
+msgstr ""
+
+msgid "Crawl now"
+msgstr ""
+
+msgid "Crawling: this can take several minutes. Keep this page open."
+msgstr ""
+
+msgid "Filter pages"
+msgstr ""
+
+msgid "Page"
+msgstr ""
+
+msgid "Section"
+msgstr ""
+
+msgid "Read on"
+msgstr ""
+
+msgid "whole page"
+msgstr ""

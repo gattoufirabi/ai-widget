@@ -1,0 +1,24 @@
+{
+  "name": "ai-website-assistant",
+  "version": "1.0.0",
+  "private": true,
+  "description": "WordPress plugin for the AI website assistant: chat widget + admin pages",
+  "scripts": {
+    "build": "wp-scripts build",
+    "start": "wp-scripts start",
+    "lint:js": "wp-scripts lint-js src",
+    "zip": "wp-scripts plugin-zip"
+  },
+  "files": [
+    "ai-website-assistant.php",
+    "uninstall.php",
+    "readme.txt",
+    "includes",
+    "build",
+    "languages"
+  ],
+  "devDependencies": {
+    "@wordpress/scripts": "^30.0.0",
+    "typescript": "5.9.3"
+  }
+}

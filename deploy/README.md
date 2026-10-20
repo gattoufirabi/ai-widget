@@ -98,6 +98,22 @@ The website origin must be in `FRAME_ANCESTORS`, or browsers refuse to show the 
 
 If the site declares the wrong language, set it explicitly. Some French sites declare `<html lang="en">`. Use `data-lang="fr"` in the French app's `index.html` and `data-lang="en"` in `/en/index.html`. The tag goes in the app's `index.html` (once), not in each Angular route.
 
+## 6. WordPress site (optional)
+If the website runs on WordPress, install the plugin from `wordpress-plugin/` instead of pasting the tag: it
+adds the widget (in the visitor's language) and the admin pages (overview, documents, website, conversations,
+settings) to the WordPress admin. Build the zip with `cd wordpress-plugin/ai-website-assistant && pnpm install
+&& pnpm zip`, then upload it in Plugins > Add New. Details:
+[wordpress-plugin/ai-website-assistant/readme.txt](../wordpress-plugin/ai-website-assistant/readme.txt).
+
+- Set `ADMIN_API_TOKEN` (32+ random characters: `python -c "import secrets; print(secrets.token_urlsafe(32))"`)
+  in `.env` (or the platform's variables) and redeploy the backend. Enter the same value in the plugin's
+  Connection page, or as `AI_WEBSITE_ASSISTANT_API_TOKEN` in `wp-config.php`.
+- The WordPress **server** calls the assistant's admin API. In the plugin's Connection page, use the admin
+  panel's address followed by `/api` (e.g. `https://admin.<domain>/api`): it forwards the token to the backend.
+  If the admin domain is IP-restricted, allow the WordPress server's IP. A WordPress on the same private
+  network can call the backend directly instead; never publish the backend port to the internet.
+- Add the WordPress site's origin to `FRAME_ANCESTORS`.
+
 ## New client
 Everything client-specific is configuration; no code changes.
 

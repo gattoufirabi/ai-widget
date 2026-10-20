@@ -176,6 +176,19 @@ def test_log_stats_token_totals_and_per_session_average(tmp_path):
     assert empty["prompt_tokens"] == 0 and empty["avg_prompt_tokens_per_session"] is None
 
 
+def test_api_token_gives_server_to_server_admin_access(admin):
+    from pydantic import SecretStr
+    http, settings, _ = admin
+    token = "t" * 40
+    app.dependency_overrides[get_settings] = lambda: settings.model_copy(update={"admin_api_token": SecretStr(token)})
+    assert http.get("/admin/stats", headers={"Authorization": f"Bearer {token}"}).status_code == 200
+    assert http.get("/admin/stats", headers={"Authorization": "Bearer wrong"}).status_code == 401
+    assert http.get("/admin/stats").status_code == 401  # no cookie, no token
+    # A short token never enables token access (weak secrets are refused)
+    app.dependency_overrides[get_settings] = lambda: settings.model_copy(update={"admin_api_token": SecretStr("short")})
+    assert http.get("/admin/stats", headers={"Authorization": "Bearer short"}).status_code == 401
+
+
 def test_log_purge_removes_old_rows(tmp_path):
     log = ConversationLog(tmp_path / "l.sqlite3")
     log.add({"question": "old", "created_at": "2000-01-01T00:00:00+00:00"})
