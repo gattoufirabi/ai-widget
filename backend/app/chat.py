@@ -65,6 +65,26 @@ def sse(event: str, data: dict) -> str:
     return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
 
 
+async def limited_reply(req: ChatRequest, messages: dict[str, str], scope: str, settings: Settings,
+                        on_complete: Callable[[dict], Awaitable[None]] | None = None) -> AsyncIterator[str]:
+    """A token limit is reached (app/usage_limits.py): answer with the admin's message, without calling any
+    model. Same events as a normal answer, so the widget needs nothing special; `done` says `limited`."""
+    question = req.message[: settings.max_message_chars]
+    lang = detect_lang(question) or (req.lang or "")[:2].lower() or "en"
+    text = messages.get(lang) or messages.get("en", "")
+    yield sse("sources", {"sources": []})
+    yield sse("token", {"text": text})
+    yield sse("links", {"links": []})
+    yield sse("done", {"grounded": False, "cited": [], "limited": scope,
+                       "usage": {"prompt_tokens": 0, "completion_tokens": 0}, "first_token_ms": 0, "latency_ms": 0})
+    if on_complete is not None:
+        try:
+            await on_complete({"session_id": req.session_id, "page_url": req.page_url, "lang": req.lang,
+                               "question": question, "answer": text, "status": "limited", "model": f"limit:{scope}"})
+        except Exception:
+            log.exception("conversation log failed")
+
+
 async def run_chat(req: ChatRequest, store: VectorStore, llm: OllamaClient, settings: Settings,
                    profile: PromptProfile | None = None,
                    on_complete: Callable[[dict], Awaitable[None]] | None = None,

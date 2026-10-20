@@ -290,6 +290,11 @@ export default function Settings() {
 				onChange={ ( v ) => set( 'chat_model', v ) }
 			/>
 
+			<UsageLimitsCard
+				value={ form.usage_limits }
+				onChange={ ( v ) => set( 'usage_limits', v ) }
+			/>
+
 			<p>
 				<Button
 					variant="primary"
@@ -811,6 +816,121 @@ function BusinessRulesCard( { value, organizationName, onChange } ) {
 						</div>
 					</div>
 				) }
+			</CardBody>
+		</Card>
+	);
+}
+
+/** Token limits (input + output), 0 = no limit. Saved with the other settings. */
+function UsageLimitsCard( { value, onChange } ) {
+	const { data: stats } = useData( 'stats', { days: 1 } );
+	const used = stats?.limits;
+	const LIMITS = [
+		{
+			key: 'visitor_daily_tokens',
+			label: __( 'Per visitor, per day', 'ai-website-assistant' ),
+			help: __(
+				'Tokens one visitor can use in a day (counted by IP address, in memory only: starts again if the server restarts).',
+				'ai-website-assistant'
+			),
+		},
+		{
+			key: 'platform_daily_tokens',
+			label: __( 'Whole website, per day', 'ai-website-assistant' ),
+			help: __(
+				'All visitors together, per day (UTC).',
+				'ai-website-assistant'
+			),
+		},
+		{
+			key: 'platform_monthly_tokens',
+			label: __( 'Whole website, per month', 'ai-website-assistant' ),
+			help: __(
+				'All visitors together, per calendar month (UTC).',
+				'ai-website-assistant'
+			),
+		},
+	];
+	const num = ( v ) => ( v ?? 0 ).toLocaleString();
+
+	return (
+		<Card style={ { marginBottom: 16 } }>
+			<CardHeader>
+				<strong>
+					{ __( 'Usage limits', 'ai-website-assistant' ) }
+				</strong>
+			</CardHeader>
+			<CardBody>
+				<p className="aiwa-muted">
+					{ __(
+						'Caps on tokens (input + output) to keep AI API bills under control. 0 = no limit. When a limit is reached, visitors get the message below instead of an answer, and no model is called. The answer that crosses a limit is still finished.',
+						'ai-website-assistant'
+					) }
+				</p>
+				<div className="aiwa-grid-3">
+					{ LIMITS.map( ( { key, label, help } ) => (
+						<TextControl
+							key={ key }
+							__nextHasNoMarginBottom
+							__next40pxDefaultSize
+							type="number"
+							min={ 0 }
+							step={ 1000 }
+							label={ label }
+							help={ help }
+							value={ String( value[ key ] ) }
+							onChange={ ( v ) =>
+								onChange( {
+									...value,
+									[ key ]: Math.max(
+										0,
+										Math.floor( Number( v ) || 0 )
+									),
+								} )
+							}
+						/>
+					) ) }
+				</div>
+				{ used && (
+					<p>
+						{ sprintf(
+							/* translators: 1: tokens used today, 2: tokens used this month */
+							__(
+								'Used so far: %1$s tokens today, %2$s this month.',
+								'ai-website-assistant'
+							),
+							num( used.today.used ),
+							num( used.month.used )
+						) }
+					</p>
+				) }
+				<p>
+					<strong>
+						{ __(
+							'Message when a limit is reached',
+							'ai-website-assistant'
+						) }
+					</strong>
+				</p>
+				<div className="aiwa-grid-3">
+					{ LANGS.map( ( { code, label } ) => (
+						<TextareaControl
+							key={ code }
+							__nextHasNoMarginBottom
+							label={ label }
+							dir={ code === 'ar' ? 'rtl' : 'ltr' }
+							rows={ 3 }
+							maxLength={ 500 }
+							value={ value.message[ code ] }
+							onChange={ ( v ) =>
+								onChange( {
+									...value,
+									message: { ...value.message, [ code ]: v },
+								} )
+							}
+						/>
+					) ) }
+				</div>
 			</CardBody>
 		</Card>
 	);

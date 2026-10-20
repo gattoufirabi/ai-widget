@@ -30,6 +30,24 @@ class Suggestions(BaseModel):
     ar: SuggestionList = Field(default_factory=lambda: ["ما هي الخدمات التي تقدمونها؟", "كيف يمكنني التواصل معكم؟"])
 
 
+class LimitMessage(BaseModel):
+    """What visitors read when a token limit is reached, in the language of their question."""
+    en: str = Field("The assistant has reached its usage limit for now. Please try again later or contact us.",
+                    max_length=500)
+    fr: str = Field("L'assistant a atteint sa limite d'utilisation pour le moment. Réessayez plus tard ou "
+                    "contactez-nous.", max_length=500)
+    ar: str = Field("وصل المساعد إلى حد الاستخدام في الوقت الحالي. يرجى المحاولة لاحقًا أو التواصل معنا.",
+                    max_length=500)
+
+
+class UsageLimits(BaseModel):
+    """Token limits (input + output), 0 = no limit. See app/usage_limits.py."""
+    visitor_daily_tokens: int = Field(0, ge=0, le=100_000_000)  # per visitor (client IP) per UTC day
+    platform_daily_tokens: int = Field(0, ge=0, le=10_000_000_000)  # all visitors, per UTC day
+    platform_monthly_tokens: int = Field(0, ge=0, le=100_000_000_000)  # all visitors, per calendar month (UTC)
+    message: LimitMessage = Field(default_factory=LimitMessage)
+
+
 class AssistantSettings(BaseModel):
     assistant_name: str = Field("Assistant", min_length=1, max_length=60)
     # The organization the website belongs to, as the assistant names it ("Boulangerie Dupont", "Cabinet Martin").
@@ -46,6 +64,7 @@ class AssistantSettings(BaseModel):
     contact_url: HttpUrl | None = None
     # Which model writes the answers: self-hosted (default) or a public AI API
     chat_model: ChatModelChoice = Field(default_factory=ChatModelChoice)
+    usage_limits: UsageLimits = Field(default_factory=UsageLimits)
 
     def public(self) -> dict:
         """What the chat widget may see (no rules or instructions, no model choice)."""

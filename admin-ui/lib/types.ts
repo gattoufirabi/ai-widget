@@ -49,6 +49,15 @@ export type AssistantSettings = {
   color: string;
   contact_url: string | null;
   chat_model: ChatModelChoice;
+  usage_limits: UsageLimits;
+};
+
+/** Token limits (input + output); 0 = no limit. */
+export type UsageLimits = {
+  visitor_daily_tokens: number;
+  platform_daily_tokens: number;
+  platform_monthly_tokens: number;
+  message: { en: string; fr: string; ar: string };
 };
 
 /** GET /admin/models. API keys are never returned: only where the key in use comes from. */
@@ -84,7 +93,7 @@ export type Conversation = {
   sources: { id: number; kind: "document" | "page"; title: string; filename?: string; page?: number; url?: string; section?: string; score: number }[];
   cited: number[];
   grounded: boolean;
-  status: "ok" | "error" | "aborted";
+  status: "ok" | "error" | "aborted" | "limited"; // limited: a token limit was reached, no model called
   latency_ms: number | null;
   first_token_ms: number | null;
   model: string | null; // e.g. "local:qwen3:8b"; null on rows logged before models were recorded
@@ -125,4 +134,10 @@ export type Stats = {
   recent_unanswered: { question: string; created_at: string }[];
   index: { document_chunks: number; documents: number; site_entries: number };
   models: { chat: string; embed: string };
+  /** Platform token usage for the limits (UTC day and month), whatever `days` is. */
+  limits: {
+    today: { used: number; limit: number };
+    month: { used: number; limit: number };
+    visitor_daily_tokens: number;
+  };
 };

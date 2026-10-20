@@ -14,7 +14,7 @@ For the client's privacy policy and for whoever operates the server.
 | Whether the panel is open | Visitor's browser, `sessionStorage` of the website origin | Until the tab is closed |
 | PDFs uploaded by the manager, extracted text, embeddings | `data/pdfs/`, `data/chroma/` | Until deleted in the admin panel |
 
-**Not collected:** IP addresses (used in memory only for rate limiting, never written), names, e-mail addresses, cookies on the public website, analytics or tracking. The widget sets no cookies.
+**Not collected:** IP addresses (used in memory only for rate limiting and the per-visitor token limit, never written), names, e-mail addresses, cookies on the public website, analytics or tracking. The widget sets no cookies.
 
 **What leaves the server depends on the AI model:**
 - **Self-hosted (Ollama, the default):** nothing. The models run on the server (or on an Ollama the operator runs elsewhere, `OLLAMA_URL`); no question, answer or document is sent to a cloud AI service or any third party.

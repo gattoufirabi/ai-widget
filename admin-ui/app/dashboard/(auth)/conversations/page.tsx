@@ -20,6 +20,7 @@ const PAGE_SIZE = 25;
 function StatusBadge({ c }: { c: Conversation }) {
   if (c.status === "error") return <Badge variant="destructive">Error</Badge>;
   if (c.status === "aborted") return <Badge variant="outline">Interrupted</Badge>;
+  if (c.status === "limited") return <Badge variant="outline">Limit reached</Badge>;
   return c.grounded ? <Badge variant="success">Answered</Badge> : <Badge variant="warning">Unanswered</Badge>;
 }
 

@@ -68,6 +68,13 @@
 		color: #646970;
 	}
 
+	.aiwa-grid-3 {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+		gap: 16px;
+		margin-bottom: 12px;
+	}
+
 	.aiwa-lang {
 		margin-bottom: 12px;
 

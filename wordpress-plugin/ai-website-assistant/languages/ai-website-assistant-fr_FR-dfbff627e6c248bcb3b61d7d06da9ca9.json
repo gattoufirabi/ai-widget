@@ -1,5 +1,5 @@
 {
- "translation-revision-date": "2026-10-20 10:48+0000",
+ "translation-revision-date": "2026-10-20 12:12+0000",
  "source": "build/index.js",
  "domain": "messages",
  "locale_data": {
@@ -29,6 +29,9 @@
    ],
    "Interrupted": [
     "Interrompu"
+   ],
+   "Limit reached": [
+    "Limite atteinte"
    ],
    "What visitors asked and how the assistant answered. Anonymous: no IP addresses or names are stored.": [
     "Ce que les visiteurs ont demandé et ce que l’assistant a répondu. Anonyme : aucune adresse IP ni aucun nom n’est conservé."
@@ -164,6 +167,15 @@
    ],
    "Output tokens per conversation (average)": [
     "Jetons en sortie par conversation (moyenne)"
+   ],
+   "Token limits, whole website: %1$s / %2$s today, %3$s / %4$s this month.": [
+    "Limites de jetons, tout le site : %1$s / %2$s aujourd’hui, %3$s / %4$s ce mois-ci."
+   ],
+   "no limit": [
+    "sans limite"
+   ],
+   "Change the limits": [
+    "Modifier les limites"
    ],
    "Recent unanswered questions": [
     "Questions récentes sans réponse"
@@ -392,6 +404,36 @@
    ],
    "Discard": [
     "Abandonner"
+   ],
+   "Per visitor, per day": [
+    "Par visiteur, par jour"
+   ],
+   "Tokens one visitor can use in a day (counted by IP address, in memory only: starts again if the server restarts).": [
+    "Jetons qu’un visiteur peut utiliser par jour (comptés par adresse IP, en mémoire seulement : le compte repart à zéro si le serveur redémarre)."
+   ],
+   "Whole website, per day": [
+    "Tout le site, par jour"
+   ],
+   "All visitors together, per day (UTC).": [
+    "Tous les visiteurs ensemble, par jour (UTC)."
+   ],
+   "Whole website, per month": [
+    "Tout le site, par mois"
+   ],
+   "All visitors together, per calendar month (UTC).": [
+    "Tous les visiteurs ensemble, par mois calendaire (UTC)."
+   ],
+   "Usage limits": [
+    "Limites d’utilisation"
+   ],
+   "Caps on tokens (input + output) to keep AI API bills under control. 0 = no limit. When a limit is reached, visitors get the message below instead of an answer, and no model is called. The answer that crosses a limit is still finished.": [
+    "Plafonds de jetons (entrée + sortie) pour maîtriser la facture des API d’IA. 0 = sans limite. Quand une limite est atteinte, les visiteurs reçoivent le message ci-dessous au lieu d’une réponse, et aucun modèle n’est appelé. La réponse qui dépasse une limite est quand même terminée."
+   ],
+   "Used so far: %1$s tokens today, %2$s this month.": [
+    "Utilisé jusqu’ici : %1$s jetons aujourd’hui, %2$s ce mois-ci."
+   ],
+   "Message when a limit is reached": [
+    "Message quand une limite est atteinte"
    ],
    "%1$d pages read: %2$d entries added, %3$d unchanged, %4$d removed, %5$d errors.": [
     "%1$d pages lues : %2$d entrées ajoutées, %3$d inchangées, %4$d supprimées, %5$d erreurs."

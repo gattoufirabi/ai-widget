@@ -26,6 +26,7 @@ from app.rag.ingest_pdf import INGEST_LOCK, ingest_file, remove_document, sync_f
 from app.rag.prompts import PromptProfile
 from app.rag.store import DOCUMENTS, SITE_PAGES, VectorStore
 from app.rule_drafts import clean_rules, collect_material, draft_messages
+from app.usage_limits import platform_usage
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 log = logging.getLogger(__name__)
@@ -351,6 +352,13 @@ async def stats(days: int = Query(30, ge=1, le=365),
         "documents": len(store.distinct(DOCUMENTS, "filename")),
         "site_entries": store.collection(SITE_PAGES).count(),
     }
-    chat = active_chat_model(assistant.load().chat_model, keys, models)
+    current = assistant.load()
+    chat = active_chat_model(current.chat_model, keys, models)
     data["models"] = {"chat": chat.label, "embed": settings.embedder_id}
+    # Platform token usage for the limits in Settings (UTC day and month), whatever the period above
+    used = await run_in_threadpool(platform_usage, conversation_log)
+    limits = current.usage_limits
+    data["limits"] = {"today": {"used": used["day"], "limit": limits.platform_daily_tokens},
+                      "month": {"used": used["month"], "limit": limits.platform_monthly_tokens},
+                      "visitor_daily_tokens": limits.visitor_daily_tokens}
     return data

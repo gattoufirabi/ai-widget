@@ -9,27 +9,28 @@ import os
 from contextlib import asynccontextmanager
 
 import httpx
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from starlette.concurrency import run_in_threadpool
 
 from app.admin import router as admin_router
 from app.assistant_settings import SettingsStore
-from app.chat import ChatRequest, run_chat
+from app.chat import ChatRequest, limited_reply, run_chat
 from app.config import Settings, get_settings
 from app.conversation_log import ConversationLog
 from app.chat_models import ChatModels, active_chat_model
 from app.deps import (get_chat_models, get_conversation_log, get_llm, get_provider_keys, get_settings_store,
-                      get_store)
+                      get_store, get_visitor_usage)
 from app.llm import OllamaClient
 from app.provider_keys import ProviderKeys
 from app.maintenance import maintenance_loop
 from app.rag.store import DOCUMENTS, VectorStore
-from app.ratelimit import RateLimitMiddleware
+from app.ratelimit import RateLimitMiddleware, client_ip
+from app.usage_limits import VisitorUsage, check_limits
 
 __all__ = ["app", "get_store", "get_llm", "get_settings_store", "get_conversation_log", "get_provider_keys",
-           "get_chat_models"]
+           "get_chat_models", "get_visitor_usage"]
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
@@ -86,6 +87,7 @@ async def public_config(store: SettingsStore = Depends(get_settings_store)):
 @app.post("/chat")
 async def chat(
     req: ChatRequest,
+    request: Request,
     settings: Settings = Depends(get_settings),
     store: VectorStore = Depends(get_store),
     llm: OllamaClient = Depends(get_llm),
@@ -93,14 +95,23 @@ async def chat(
     conversation_log: ConversationLog = Depends(get_conversation_log),
     keys: ProviderKeys = Depends(get_provider_keys),
     models: ChatModels = Depends(get_chat_models),
+    visitors: VisitorUsage = Depends(get_visitor_usage),
 ):
+    ip = client_ip(request)
+
     async def log_exchange(record: dict) -> None:
+        visitors.add(ip, (record.get("prompt_tokens") or 0) + (record.get("completion_tokens") or 0))
         await run_in_threadpool(conversation_log.add, record)
 
     current = assistant.load()
+    hit = await run_in_threadpool(check_limits, current.usage_limits, conversation_log, visitors, ip)
+    if hit:
+        stream = limited_reply(req, current.usage_limits.message.model_dump(), hit.scope, settings, log_exchange)
+    else:
+        stream = run_chat(req, store, llm, settings, profile=current.prompt_profile(settings),
+                          on_complete=log_exchange, chat_model=active_chat_model(current.chat_model, keys, models))
     return StreamingResponse(
-        run_chat(req, store, llm, settings, profile=current.prompt_profile(settings),
-                 on_complete=log_exchange, chat_model=active_chat_model(current.chat_model, keys, models)),
+        stream,
         media_type="text/event-stream",
         # no-transform + X-Accel-Buffering stop proxies (Nginx, Next.js) from buffering the stream
         headers={"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no"},

@@ -5,7 +5,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-10-20 10:48+0000\n"
+"POT-Creation-Date: 2026-10-20 12:12+0000\n"
 "X-Domain: ai-website-assistant\n"
 
 msgid "AI Website Assistant"
@@ -166,6 +166,9 @@ msgstr ""
 msgid "Interrupted"
 msgstr ""
 
+msgid "Limit reached"
+msgstr ""
+
 msgid "What visitors asked and how the assistant answered. Anonymous: no IP addresses or names are stored."
 msgstr ""
 
@@ -307,6 +310,16 @@ msgid "Input tokens per conversation (average)"
 msgstr ""
 
 msgid "Output tokens per conversation (average)"
+msgstr ""
+
+#, php-format
+msgid "Token limits, whole website: %1$s / %2$s today, %3$s / %4$s this month."
+msgstr ""
+
+msgid "no limit"
+msgstr ""
+
+msgid "Change the limits"
 msgstr ""
 
 msgid "Recent unanswered questions"
@@ -541,6 +554,37 @@ msgid "Try again"
 msgstr ""
 
 msgid "Discard"
+msgstr ""
+
+msgid "Per visitor, per day"
+msgstr ""
+
+msgid "Tokens one visitor can use in a day (counted by IP address, in memory only: starts again if the server restarts)."
+msgstr ""
+
+msgid "Whole website, per day"
+msgstr ""
+
+msgid "All visitors together, per day (UTC)."
+msgstr ""
+
+msgid "Whole website, per month"
+msgstr ""
+
+msgid "All visitors together, per calendar month (UTC)."
+msgstr ""
+
+msgid "Usage limits"
+msgstr ""
+
+msgid "Caps on tokens (input + output) to keep AI API bills under control. 0 = no limit. When a limit is reached, visitors get the message below instead of an answer, and no model is called. The answer that crosses a limit is still finished."
+msgstr ""
+
+#, php-format
+msgid "Used so far: %1$s tokens today, %2$s this month."
+msgstr ""
+
+msgid "Message when a limit is reached"
 msgstr ""
 
 #, php-format

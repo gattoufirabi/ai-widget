@@ -23,7 +23,7 @@ CREATE TABLE IF NOT EXISTS conversations (
     sources_json TEXT NOT NULL,
     cited_json TEXT NOT NULL,
     grounded INTEGER NOT NULL,
-    status TEXT NOT NULL,            -- ok | error | aborted
+    status TEXT NOT NULL,            -- ok | error | aborted | limited (a token limit was reached)
     latency_ms INTEGER,
     first_token_ms INTEGER,
     model TEXT,                      -- chat model label, e.g. "local:qwen3:8b", "anthropic:claude-haiku-5-5"
@@ -129,7 +129,8 @@ class ConversationLog:
             per_model = self._db.execute(
                 """SELECT model, COUNT(*) AS questions, COALESCE(SUM(prompt_tokens), 0) AS prompt_tokens,
                        COALESCE(SUM(completion_tokens), 0) AS completion_tokens
-                    FROM conversations WHERE created_at >= ? GROUP BY model ORDER BY questions DESC""",
+                    FROM conversations WHERE created_at >= ? AND status != 'limited'  -- no model answered those
+                    GROUP BY model ORDER BY questions DESC""",
                 (since,),
             ).fetchall()
             recent_unanswered = self._db.execute(
@@ -151,6 +152,14 @@ class ConversationLog:
             "per_model": [dict(r) for r in per_model],
             "recent_unanswered": [dict(r) for r in recent_unanswered],
         }
+
+    def tokens_since(self, since: datetime) -> int:
+        """Input + output tokens of the answers logged since `since` (for the usage limits)."""
+        with self._lock:
+            row = self._db.execute(
+                "SELECT COALESCE(SUM(prompt_tokens), 0) + COALESCE(SUM(completion_tokens), 0) FROM conversations "
+                "WHERE created_at >= ?", (since.astimezone(timezone.utc).isoformat(timespec="seconds"),)).fetchone()
+        return int(row[0])
 
     def purge(self, older_than_days: int) -> int:
         cutoff = (datetime.now(timezone.utc) - timedelta(days=older_than_days)).isoformat(timespec="seconds")

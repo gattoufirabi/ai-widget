@@ -10,6 +10,7 @@ from app.conversation_log import ConversationLog
 from app.llm import OllamaClient
 from app.provider_keys import ProviderKeys
 from app.rag.store import VectorStore, open_store
+from app.usage_limits import VisitorUsage
 
 
 @lru_cache
@@ -45,3 +46,8 @@ def get_chat_models(llm: OllamaClient = Depends(get_llm)) -> ChatModels:
     if id(llm) not in _chat_models:
         _chat_models[id(llm)] = ChatModels(get_settings(), llm)
     return _chat_models[id(llm)]
+
+
+@lru_cache
+def get_visitor_usage() -> VisitorUsage:
+    return VisitorUsage()

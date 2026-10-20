@@ -22,6 +22,7 @@ export default function Conversations() {
 		ok: __( 'Answered', 'ai-website-assistant' ),
 		error: __( 'Error', 'ai-website-assistant' ),
 		aborted: __( 'Interrupted', 'ai-website-assistant' ),
+		limited: __( 'Limit reached', 'ai-website-assistant' ),
 	};
 
 	return (

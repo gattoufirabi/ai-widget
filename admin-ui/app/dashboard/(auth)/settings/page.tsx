@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { BusinessRulesCard } from "@/components/business-rules-card";
 import { ModelCard } from "@/components/model-card";
+import { UsageLimitsCard } from "@/components/usage-limits-card";
 import { ErrorNote, PageHeader } from "@/components/page-header";
 import { api, jsonBody, useApi } from "@/lib/api";
 import type { AssistantSettings } from "@/lib/types";
@@ -174,6 +175,8 @@ function SettingsForm({ initial }: { initial: AssistantSettings }) {
       </Card>
 
       <ModelCard value={form.chat_model} onChange={(value) => set("chat_model", value)} />
+
+      <UsageLimitsCard value={form.usage_limits} onChange={(value) => set("usage_limits", value)} />
 
       <Card className="lg:col-span-2">
         <CardHeader>

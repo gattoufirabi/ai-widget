@@ -137,3 +137,43 @@ def test_short_follow_up_includes_previous_question():
     assert retrieval_query("and the price?", history) == "Tell me about the Pro plan\nand the price?"
     long_q = "What are the payment terms for invoices and the penalties for late payment please?"
     assert retrieval_query(long_q, history) == long_q
+
+
+def set_limits(settings, **limits):
+    store = SettingsStore(settings.chroma_path.parent / "s.json")
+    current = store.load()
+    store.save(current.model_copy(update={"usage_limits": current.usage_limits.model_copy(update=limits)}))
+
+
+def test_visitor_token_limit_stops_the_next_answer(client, settings):
+    http, llm = client
+    set_limits(settings, visitor_daily_tokens=150)  # each fake answer uses 100 + 10 tokens
+    ip = {"X-Forwarded-For": "203.0.113.7"}
+    first = parse_sse(http.post("/chat", json={"message": "opening hours"}, headers=ip).text)
+    second = parse_sse(http.post("/chat", json={"message": "opening hours?"}, headers=ip).text)
+    assert "limited" not in first[-1][1] and "limited" not in second[-1][1]  # 110 < 150 before the second
+    llm.last_messages = []
+    third = parse_sse(http.post("/chat", json={"message": "Quels sont vos horaires ?"}, headers=ip).text)
+    assert third[-1][1]["limited"] == "visitor_day" and llm.last_messages == []  # no model call
+    text = "".join(d["text"] for e, d in third if e == "token")
+    assert text.startswith("L'assistant a atteint sa limite")  # in the question's language
+    # Another visitor still gets answers
+    other = parse_sse(http.post("/chat", json={"message": "opening hours"}, headers={"X-Forwarded-For": "198.51.100.2"}).text)
+    assert "limited" not in other[-1][1]
+
+
+def test_platform_limits_count_every_visitor_and_are_logged(client, settings):
+    http, _ = client
+    set_limits(settings, platform_daily_tokens=200)
+    for ip in ["192.0.2.1", "192.0.2.2"]:
+        http.post("/chat", json={"message": "opening hours"}, headers={"X-Forwarded-For": ip})
+    blocked = parse_sse(http.post("/chat", json={"message": "opening hours"},
+                                  headers={"X-Forwarded-For": "192.0.2.3"}).text)
+    assert blocked[-1][1]["limited"] == "platform_day"
+    log = app.dependency_overrides[get_conversation_log]()
+    items, _ = log.search()
+    assert items[0]["status"] == "limited" and items[0]["prompt_tokens"] is None
+    stats = log.stats()
+    assert stats["totals"]["questions"] == 3 and stats["totals"]["unanswered"] == 0  # a refusal isn't a gap
+    set_limits(settings, platform_daily_tokens=0, platform_monthly_tokens=220)
+    assert parse_sse(http.post("/chat", json={"message": "x"}).text)[-1][1]["limited"] == "platform_month"

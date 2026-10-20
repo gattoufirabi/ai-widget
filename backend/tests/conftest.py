@@ -53,6 +53,8 @@ def reset_rate_limits():
     from app.ratelimit import RateLimitMiddleware
     for middleware in RateLimitMiddleware.instances:
         middleware.reset()
+    from app.deps import get_visitor_usage
+    get_visitor_usage().reset()  # token usage per visitor (in memory) starts at 0 in each test
 
 
 @pytest.fixture

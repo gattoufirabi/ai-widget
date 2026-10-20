@@ -131,6 +131,29 @@ export default function Overview() {
 				/>
 			</div>
 
+			{ data.limits && (
+				<p className="aiwa-muted">
+					{ sprintf(
+						/* translators: 1: tokens used today, 2: daily limit, 3: tokens used this month, 4: monthly limit */
+						__(
+							'Token limits, whole website: %1$s / %2$s today, %3$s / %4$s this month.',
+							'ai-website-assistant'
+						),
+						num( data.limits.today.used ),
+						data.limits.today.limit
+							? num( data.limits.today.limit )
+							: __( 'no limit', 'ai-website-assistant' ),
+						num( data.limits.month.used ),
+						data.limits.month.limit
+							? num( data.limits.month.limit )
+							: __( 'no limit', 'ai-website-assistant' )
+					) }{ ' ' }
+					<a href={ pageUrl( 'settings' ) }>
+						{ __( 'Change the limits', 'ai-website-assistant' ) }
+					</a>
+				</p>
+			) }
+
 			<div className="aiwa-grid-2">
 				<Card>
 					<CardHeader>

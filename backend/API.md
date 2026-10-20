@@ -104,6 +104,8 @@ Response: `text/event-stream`. Every event is `event: <name>\ndata: <json>\n\n`.
    ```
    `cited` lists only source ids that exist. Render those `[n]` as source chips (documents) or link to the page (pages), and **strip any other `[n]`** from the text: the model occasionally invents a number. `grounded` is true when at least one valid source is cited.
 
+**Token limits** (admin Settings > Usage limits: per visitor per day, whole site per day and per month; `app/usage_limits.py`): once one is reached, `/chat` calls no model and streams the admin's message as the answer (`sources` empty, one `token`, `links` empty), and `done` carries `"limited": "visitor_day" | "platform_day" | "platform_month"`. The exchange is logged with status `limited`. `GET /admin/stats` returns `limits`: today's and this month's tokens with their limits.
+
 **`error`** replaces `links` + `done` if something fails: `{"message": "The assistant is temporarily unavailable. Please try again later."}`. Details are only in the server log.
 
 ## Ingestion rules

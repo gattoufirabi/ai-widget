@@ -107,6 +107,49 @@ function UsageByModel({ rows }: { rows: ModelUsage[] }) {
   );
 }
 
+/** Today's and this month's tokens against the limits set in Settings (always UTC day / month). */
+function TokenLimits({ limits }: { limits: Stats["limits"] }) {
+  const rows = [
+    { label: "Today", ...limits.today },
+    { label: "This month", ...limits.month }
+  ];
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Token limits</CardTitle>
+        <CardDescription>
+          Whole website, input + output tokens.{" "}
+          {limits.visitor_daily_tokens ? `Each visitor: ${n(limits.visitor_daily_tokens)} tokens per day. ` : ""}
+          <Link href="/dashboard/settings" className="text-primary underline">
+            Change the limits in Settings
+          </Link>
+          .
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="grid gap-4 sm:grid-cols-2">
+        {rows.map((r) => {
+          const pct = r.limit ? Math.min(100, Math.round((r.used / r.limit) * 100)) : null;
+          return (
+            <div key={r.label} className="space-y-2">
+              <div className="flex items-baseline justify-between text-sm">
+                <span>{r.label}</span>
+                <span className="tabular-nums">
+                  {n(r.used)} {r.limit ? `/ ${n(r.limit)}` : <span className="text-muted-foreground">(no limit)</span>}
+                </span>
+              </div>
+              {pct !== null && (
+                <div className="bg-muted h-2 overflow-hidden rounded-full" role="meter" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${r.label}: ${pct}% of the limit`}>
+                  <div className={pct >= 100 ? "bg-destructive h-full" : pct >= 80 ? "h-full bg-orange-500" : "bg-primary h-full"} style={{ width: `${pct}%` }} />
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </CardContent>
+    </Card>
+  );
+}
+
 export default function OverviewPage() {
   const [days, setDays] = React.useState(30);
   const { data, error, loading } = useApi<Stats>(`/stats?days=${days}`);
@@ -247,6 +290,8 @@ export default function OverviewPage() {
               )}
             </CardContent>
           </Card>
+
+          <TokenLimits limits={data.limits} />
 
           <UsageByModel rows={data.per_model} />
 
