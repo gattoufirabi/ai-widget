@@ -81,10 +81,11 @@ def test_embeddings_are_made_in_python_without_ollama_or_api(settings, api_setti
     from app import embeddings
 
     python_settings = api_settings.model_copy(update={"embed_base_url": ""})
-    assert python_settings.embedder == "python" and python_settings.embedder_id == "python:bge-m3"
+    mpnet = "sentence-transformers/paraphrase-multilingual-mpnet-base-v2"
+    assert python_settings.embedder == "python" and python_settings.embedder_id == f"python:{mpnet}"
     assert api_settings.embedder == "api" and settings.embedder == "ollama"
-    forced = settings.model_copy(update={"embed_provider": "python"})  # even with Ollama available
-    assert forced.embedder_id == "python:bge-m3"
+    forced = settings.model_copy(update={"embed_provider": "python", "python_embed_model": "bge-m3"})
+    assert forced.embedder_id == "python:bge-m3"  # Python even with Ollama available, and bge-m3 on request
 
     loaded = []
 
@@ -101,7 +102,7 @@ def test_embeddings_are_made_in_python_without_ollama_or_api(settings, api_setti
     vectors = llm.embed(["page", "autre page"])
     assert np.allclose(vectors, [fake_vector("page"), fake_vector("autre page")], atol=1e-6)
     assert np.allclose(asyncio.run(llm.aembed(["question"])), [fake_vector("question")], atol=1e-6)
-    assert loaded[0] == ("bge-m3", str(python_settings.models_path))  # downloaded into the data volume
+    assert loaded[0] == (mpnet, str(python_settings.models_path))  # downloaded into the data volume
 
 
 def test_client_uses_the_api_and_has_no_local_chat_without_ollama(api_settings):

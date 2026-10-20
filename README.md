@@ -13,7 +13,7 @@ A chat widget for a company's website that answers visitors from the company's o
 | Part | Folder | Tech |
 |---|---|---|
 | Backend (RAG, crawl, admin API) | `backend/` | Python 3.12, FastAPI, ChromaDB, PyMuPDF + Tesseract |
-| Models | | Ollama: `qwen3:8b` (chat), `bge-m3` (embeddings); or Anthropic / OpenAI / any OpenAI-compatible API for chat, and, when there is no Ollama, `bge-m3` in Python on the CPU (fastembed) or an OpenAI-compatible embeddings API |
+| Models | | Ollama: `qwen3:8b` (chat), `bge-m3` (embeddings); or Anthropic / OpenAI / any OpenAI-compatible API for chat, and, when there is no Ollama, a multilingual model in Python on the CPU (fastembed) or an OpenAI-compatible embeddings API |
 | Chat widget | `chat-ui/` | Next.js 16, React 19, Tailwind 4 |
 | Admin panel | `admin-ui/` | Next.js 16 |
 | Deployment | `docker-compose*.yml`, `deploy/` | Docker Compose for the whole stack (Ollama on GPU, on CPU, or external); optional Nginx + HTTPS |

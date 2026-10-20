@@ -70,7 +70,7 @@ class PythonEmbeddings:
     """Embeddings made by the backend itself, on the CPU: no Ollama, no API, nothing leaves the server."""
 
     def __init__(self, settings: Settings):
-        self.model = settings.embed_model
+        self.model = settings.python_embed_model
         self.cache_dir = str(settings.models_path)
         self.threads = settings.embed_threads
         self._lock = threading.Lock()  # one ONNX run at a time: parallel runs only compete for the same cores

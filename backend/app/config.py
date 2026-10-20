@@ -21,14 +21,16 @@ class Settings(BaseSettings):
     # EMBED_BASE_URL), and answers from the AI API picked in the admin panel.
     ollama_base_url: str = "http://127.0.0.1:11434"
     chat_model: str = "qwen3:8b"
-    embed_model: str = "bge-m3"  # on Ollama, in Python, or at EMBED_BASE_URL
+    embed_model: str = "bge-m3"  # on Ollama or at EMBED_BASE_URL
     # Who makes the embeddings (search vectors):
     # - "auto": Ollama if OLLAMA_BASE_URL is set, else the API at EMBED_BASE_URL if set, else Python;
     # - "ollama", "api" (EMBED_BASE_URL), or "python": the backend itself, on the CPU (fastembed, ONNX).
-    #   In Python, bge-m3 is BAAI/bge-m3 (~2.3 GB, downloaded once into DATA_DIR/models, ~3 GB of RAM);
-    #   other names are fastembed models, e.g. sentence-transformers/paraphrase-multilingual-mpnet-base-v2.
     # Changing the provider or the model rebuilds the index.
     embed_provider: Literal["auto", "ollama", "api", "python"] = "auto"
+    # The model for Python embeddings, downloaded once into DATA_DIR/models. The default (~1 GB on disk and
+    # in RAM, 50+ languages) suits small servers; "bge-m3" (BAAI/bge-m3, ~2.3 GB, ~3 GB of RAM) is the
+    # same model as Ollama's and finds the right passage more often. Any fastembed text model works.
+    python_embed_model: str = "sentence-transformers/paraphrase-multilingual-mpnet-base-v2"
     embed_threads: int | None = None  # Python embeddings: CPU threads (empty = all cores)
     # Embeddings API (OpenAI-compatible /embeddings), used when OLLAMA_BASE_URL is empty, e.g. OVHcloud AI
     # Endpoints https://oai.endpoints.kepler.ai.cloud.ovh.net/v1 (bge-m3, as on Ollama) or OpenAI
@@ -145,7 +147,7 @@ class Settings(BaseSettings):
         if self.embedder == "ollama":
             return f"ollama:{self.embed_model}"
         if self.embedder == "python":
-            return f"python:{self.embed_model}"
+            return f"python:{self.python_embed_model}"
         return f"api:{urlparse(self.embed_base_url).hostname or 'unset'}:{self.embed_model}"
 
     def embed_key(self) -> str | None:
