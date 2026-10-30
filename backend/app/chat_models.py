@@ -157,7 +157,7 @@ def active_chat_model(choice: ChatModelChoice, keys, models: "ChatModels") -> Ch
     """The model for visitor chats. A choice that can't be used (its key was removed) falls back to
     the local model rather than taking the assistant offline; without Ollama there is nothing to fall back to."""
     try:
-        return models.get(choice, keys.get(choice.provider))
+        return models.get(choice, keys.for_choice(choice))
     except ModelUnavailable as exc:
         log.warning("chat model %s/%s unavailable (%s): using the local model", choice.provider, choice.model, exc)
         try:

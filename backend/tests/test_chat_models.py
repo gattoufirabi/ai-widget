@@ -178,3 +178,58 @@ def test_compatible_api_works_without_key_and_explains_auth_errors(settings):
         lambda r: httpx.Response(401, text='{"message":"Your token is not allowed"}')))
     with pytest.raises(RuntimeError, match="rejected the API key"):
         collect(chat.chat_stream([{"role": "user", "content": "x"}]))
+
+
+def test_compatible_api_keys_are_kept_per_address(settings, tmp_path):
+    from app.provider_keys import key_slot
+    keys = ProviderKeys(tmp_path / "k.json", settings.model_copy(update={"openai_compatible_api_key": SecretStr("env-key")}))
+    mistral = ChatModelChoice(provider="openai_compatible", model="m", base_url="https://api.mistral.ai/v1")
+    groq = ChatModelChoice(provider="openai_compatible", model="g", base_url="https://api.groq.com/openai/v1")
+    assert key_slot("openai_compatible", mistral.base_url) == "openai_compatible:api.mistral.ai"
+    assert keys.for_choice(mistral) == "env-key"  # nothing saved for the address: the shared .env key
+    keys.set("openai_compatible:api.mistral.ai", "mistral-key")
+    assert keys.for_choice(mistral) == "mistral-key" and keys.for_choice(groq) == "env-key"  # never Mistral's key
+    keys.set("openai_compatible", "old-shared-key")  # saved by an older version, without an address
+    assert keys.for_choice(groq) == "old-shared-key" and keys.source("openai_compatible:api.groq.com") == "admin"
+
+
+def test_model_list_comes_from_the_provider(admin):  # noqa: F811
+    from app import admin as admin_routes
+    from app.providers_catalog import chat_model_ids, list_models
+    http, _, _ = admin
+    login(http)
+    catalog = http.get("/admin/models").json()["catalog"]
+    assert {"anthropic", "openai", "mistral", "ovh"} <= {p["id"] for p in catalog}
+    assert all(p["provider"] != "openai_compatible" or p["base_url"].startswith("https://") for p in catalog)
+    # Keys saved per address; the picker sees where each key comes from, never the key
+    assert http.put("/admin/models/keys/openai_compatible",
+                    json={"api_key": "mistral-secret", "base_url": "https://api.mistral.ai/v1"}).json()["source"] == "admin"
+    sources = {p["id"]: p["key"] for p in http.get("/admin/models").json()["catalog"]}
+    assert sources["mistral"] == "admin" and sources["groq"] is None
+    assert "mistral-secret" not in http.get("/admin/models").text
+
+    seen = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append((str(request.url), request.headers.get("authorization")))
+        return httpx.Response(200, json={"data": [{"id": "mistral-small-latest"}, {"id": "mistral-embed"},
+                                                  {"id": "codestral-latest"}]})
+    found = asyncio.run(list_models("openai_compatible", "https://api.mistral.ai/v1", "k",
+                                    transport=httpx.MockTransport(handler)))
+    assert found == ["codestral-latest", "mistral-small-latest"]  # embedding models are left out
+    assert seen == [("https://api.mistral.ai/v1/models", "Bearer k")]
+    assert chat_model_ids(["gpt-6-luna", "text-embedding-3-small", "whisper-1", "tts-1"]) == ["gpt-6-luna"]
+    assert chat_model_ids(["bge-m3", "bge-multilingual-gemma2", "gpt-oss-120b", "Qwen3.6-27B",
+                           "stable-diffusion-xl-base-v10", "Qwen2.5-VL-72B-Instruct"]) == [
+        "gpt-oss-120b", "Qwen2.5-VL-72B-Instruct", "Qwen3.6-27B"]  # OVHcloud's list, October 2026
+
+    async def fake_list(provider, base_url, api_key, transport=None):
+        assert api_key == "mistral-secret"  # the address's own key
+        return ["mistral-small-latest"]
+    admin_routes.list_models, original = fake_list, admin_routes.list_models
+    try:
+        resp = http.post("/admin/models/available", json={"provider": "openai_compatible", "base_url": "https://api.mistral.ai/v1"})
+        assert resp.json() == {"models": ["mistral-small-latest"], "error": None}
+    finally:
+        admin_routes.list_models = original
+    assert http.post("/admin/models/available", json={"provider": "openai_compatible"}).status_code == 400

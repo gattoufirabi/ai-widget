@@ -61,7 +61,14 @@ function SettingsForm({ initial }: { initial: AssistantSettings }) {
     }
   }
 
-  const chatHost = process.env.NEXT_PUBLIC_CHAT_URL ?? "http://localhost:3001";
+  const [chatUrl, setChatUrl] = React.useState<{ url: string; configured: boolean } | null>(null);
+  React.useEffect(() => {
+    fetch("/api/chat-url", { cache: "no-store" })
+      .then((r) => r.json())
+      .then(setChatUrl)
+      .catch(() => setChatUrl({ url: "http://localhost:3001", configured: false }));
+  }, []);
+  const chatHost = chatUrl?.url ?? "…";
 
   return (
     <form onSubmit={save} className="grid gap-4 lg:grid-cols-2">
@@ -181,7 +188,16 @@ function SettingsForm({ initial }: { initial: AssistantSettings }) {
       <Card className="lg:col-span-2">
         <CardHeader>
           <CardTitle>Add the assistant to the website</CardTitle>
-          <CardDescription>Paste this tag before &lt;/body&gt; on every page of the website.</CardDescription>
+          <CardDescription>
+            Paste this tag before &lt;/body&gt; on every page of the website.
+            {chatUrl && !chatUrl.configured && (
+              <>
+                {" "}
+                The address is a guess: set <code>CHAT_PUBLIC_URL</code> (the chat app&apos;s public address) on the
+                server to be sure.
+              </>
+            )}
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <pre className="bg-muted overflow-x-auto rounded-lg p-4 text-xs">

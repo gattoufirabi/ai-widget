@@ -51,7 +51,7 @@ def chat_model_for(settings, llm):
         provider, _, model = spec.partition(":")
         choice = ChatModelChoice(provider=provider, model=model, base_url=arg("--base-url"))
     keys = ProviderKeys(settings.provider_keys_path, settings)
-    return ChatModels(settings, llm).get(choice, keys.get(choice.provider))
+    return ChatModels(settings, llm).get(choice, keys.for_choice(choice))
 
 
 async def answer(question: str, store, llm, settings, chat_model, profile) -> tuple[str, list[dict], dict]:

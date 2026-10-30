@@ -67,6 +67,18 @@ export type ModelOptions = {
   local_available: boolean;
   local_models: string[];
   keys: Record<ApiProvider, "admin" | "env" | null>;
+  catalog: CatalogProvider[];
+};
+
+/** A popular AI API from the backend's catalog (app/providers_catalog.py). */
+export type CatalogProvider = {
+  id: string;
+  name: string;
+  provider: ApiProvider;
+  base_url: string | null; // openai_compatible only
+  key_url: string; // where to create an API key
+  models: string[]; // examples, when the provider's own list can't be read
+  key: "admin" | "env" | null; // where its key comes from, never the key
 };
 
 export type ModelTest =

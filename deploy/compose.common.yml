@@ -35,12 +35,11 @@ services:
   admin-ui:
     build:
       context: ../admin-ui
-      args:
-        # Public address of chat-ui, shown in the admin panel's embed tag (fixed at build time)
-        NEXT_PUBLIC_CHAT_URL: "${CHAT_PUBLIC_URL:-http://localhost:3001}"
     restart: unless-stopped
     environment:
       BACKEND_URL: "http://backend:8000"
+      # Public address of chat-ui, shown in the admin panel's embed tag (read at runtime)
+      CHAT_PUBLIC_URL: "${CHAT_PUBLIC_URL:-}"
     networks: [internal, web]
 
   ollama-pull:

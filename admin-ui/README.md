@@ -31,7 +31,7 @@ First set the admin password on the backend (from the project root):
 | Variable | Default | Purpose |
 |---|---|---|
 | `BACKEND_URL` | `http://127.0.0.1:8000` | FastAPI backend (internal network). |
-| `NEXT_PUBLIC_CHAT_URL` | `http://localhost:3001` | Shown in the embed snippet on the Settings page. |
+| `CHAT_PUBLIC_URL` | guessed from the admin address (`admin.x` → `chat.x`), else `http://localhost:3001` | The chat app's public address, shown in the embed tag on the Settings page. Read at runtime. |
 
 ## Security notes
 - Removed from the template: the vendor's remote `assetPrefix` (production assets were loaded from the vendor's CDN), a third-party "iframe listener" script, Google Analytics, and the demo dashboards.

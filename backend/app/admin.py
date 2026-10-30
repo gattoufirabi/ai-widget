@@ -9,7 +9,7 @@ from typing import Literal
 import httpx
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, HttpUrl
 from starlette.concurrency import run_in_threadpool
 
 from app.assistant_settings import AssistantSettings, SettingsStore
@@ -20,7 +20,8 @@ from app.conversation_log import ConversationLog
 from app.deps import (get_chat_models, get_conversation_log, get_llm, get_provider_keys, get_settings_store,
                       get_store)
 from app.llm import ChatStats, OllamaClient
-from app.provider_keys import ProviderKeys
+from app.provider_keys import ProviderKeys, key_slot
+from app.providers_catalog import CATALOG, list_models
 from app.rag.crawl_site import CRAWL_LOCK, index_site
 from app.rag.ingest_pdf import INGEST_LOCK, ingest_file, remove_document, sync_folder
 from app.rag.prompts import PromptProfile
@@ -235,7 +236,7 @@ async def put_assistant_settings(body: AssistantSettings, store: SettingsStore =
                                  keys: ProviderKeys = Depends(get_provider_keys),
                                  models: ChatModels = Depends(get_chat_models)):
     try:  # refuse a model choice that can't work (no key, no model name, no address)
-        models.get(body.chat_model, keys.get(body.chat_model.provider))
+        models.get(body.chat_model, keys.for_choice(body.chat_model))
     except ModelUnavailable as exc:
         raise HTTPException(400, str(exc)) from exc
     return store.save(body).model_dump(mode="json")
@@ -279,6 +280,12 @@ async def draft_business_rules(body: RuleDraftRequest, settings: Settings = Depe
 
 class ApiKey(BaseModel):
     api_key: str = Field("", max_length=500)  # "" removes the key saved in the admin panel
+    base_url: HttpUrl | None = None  # openai_compatible: the key belongs to this address
+
+
+class ModelListRequest(BaseModel):
+    provider: Literal["anthropic", "openai", "openai_compatible"]
+    base_url: HttpUrl | None = None
 
 
 @router.get("/models", dependencies=[Depends(require_admin)])
@@ -296,14 +303,37 @@ async def model_options(settings: Settings = Depends(get_settings), llm: OllamaC
         "local_available": settings.uses_ollama,  # False: no Ollama, answers must come from an API
         "local_models": local,
         "keys": {p: keys.source(p) for p in sorted(NEEDS_KEY)},  # "admin" | "env" | None, never the key
+        # Popular APIs for the picker, with where their key comes from (per address for compatible APIs)
+        "catalog": [{**p, "key": keys.source(key_slot(p["provider"], p["base_url"]))} for p in CATALOG],
     }
 
 
 @router.put("/models/keys/{provider}", dependencies=[Depends(require_admin)])
 async def set_api_key(provider: Literal["anthropic", "openai", "openai_compatible"], body: ApiKey,
                       keys: ProviderKeys = Depends(get_provider_keys)):
-    await run_in_threadpool(keys.set, provider, body.api_key.strip() or None)
-    return {"provider": provider, "source": keys.source(provider)}
+    slot = key_slot(provider, body.base_url)
+    await run_in_threadpool(keys.set, slot, body.api_key.strip() or None)
+    return {"provider": provider, "source": keys.source(slot)}
+
+
+@router.get("/models/key-source", dependencies=[Depends(require_admin)])
+async def key_source(provider: Literal["anthropic", "openai", "openai_compatible"], base_url: HttpUrl | None = None,
+                     keys: ProviderKeys = Depends(get_provider_keys)):
+    """Where the key for this provider (and address) comes from: "admin" | "env" | null. Never the key."""
+    return {"source": keys.source(key_slot(provider, base_url))}
+
+
+@router.post("/models/available", dependencies=[Depends(require_admin)])
+async def available_models(body: ModelListRequest, keys: ProviderKeys = Depends(get_provider_keys)):
+    """The chat models a provider offers to the saved key, for the model picker (no typing)."""
+    if body.provider == "openai_compatible" and not body.base_url:
+        raise HTTPException(400, "Enter the API address (base URL) of the provider.")
+    try:
+        found = await list_models(body.provider, str(body.base_url) if body.base_url else None,
+                                  keys.get(key_slot(body.provider, body.base_url)))
+    except Exception as exc:  # no key, wrong key, provider down: the picker falls back to examples
+        return {"models": [], "error": str(exc)[:300]}
+    return {"models": found, "error": None}
 
 
 @router.post("/models/test", dependencies=[Depends(require_admin)])
@@ -311,7 +341,7 @@ async def test_model(choice: ChatModelChoice, keys: ProviderKeys = Depends(get_p
                      models: ChatModels = Depends(get_chat_models)):
     """Send one short question to a model (before saving it) and report the reply or the error."""
     try:
-        model = models.get(choice, keys.get(choice.provider))
+        model = models.get(choice, keys.for_choice(choice))
     except ModelUnavailable as exc:
         raise HTTPException(400, str(exc)) from exc
     stats, parts, started = ChatStats(), [], time.perf_counter()

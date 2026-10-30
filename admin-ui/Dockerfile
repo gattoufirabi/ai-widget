@@ -10,8 +10,7 @@ WORKDIR /app
 RUN corepack enable
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-ARG NEXT_PUBLIC_CHAT_URL=http://localhost:3001
-ENV NEXT_PUBLIC_CHAT_URL=$NEXT_PUBLIC_CHAT_URL NEXT_TELEMETRY_DISABLED=1
+ENV NEXT_TELEMETRY_DISABLED=1
 RUN pnpm build
 
 FROM node:22-alpine AS run

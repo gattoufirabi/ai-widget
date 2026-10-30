@@ -23,7 +23,7 @@ class Settings(BaseSettings):
     chat_model: str = "qwen3:8b"
     embed_model: str = "bge-m3"  # on Ollama or at EMBED_BASE_URL
     # Who makes the embeddings (search vectors):
-    # - "auto": Ollama if OLLAMA_BASE_URL is set, else the API at EMBED_BASE_URL if set, else Python;
+    # - "auto": Ollama if OLLAMA_BASE_URL is set, else Python (EMBED_BASE_URL alone doesn't pick the API);
     # - "ollama", "api" (EMBED_BASE_URL), or "python": the backend itself, on the CPU (fastembed, ONNX).
     # Changing the provider or the model rebuilds the index.
     embed_provider: Literal["auto", "ollama", "api", "python"] = "auto"
@@ -32,7 +32,7 @@ class Settings(BaseSettings):
     # same model as Ollama's and finds the right passage more often. Any fastembed text model works.
     python_embed_model: str = "sentence-transformers/paraphrase-multilingual-mpnet-base-v2"
     embed_threads: int | None = None  # Python embeddings: CPU threads (empty = all cores)
-    # Embeddings API (OpenAI-compatible /embeddings), used when OLLAMA_BASE_URL is empty, e.g. OVHcloud AI
+    # Embeddings API (OpenAI-compatible /embeddings), used with EMBED_PROVIDER=api, e.g. OVHcloud AI
     # Endpoints https://oai.endpoints.kepler.ai.cloud.ovh.net/v1 (bge-m3, as on Ollama) or OpenAI
     # https://api.openai.com/v1 (text-embedding-3-small). Changing it rebuilds the index.
     embed_base_url: str = ""
@@ -137,9 +137,7 @@ class Settings(BaseSettings):
         """Who makes the embeddings: "ollama", "api" or "python" (EMBED_PROVIDER, "auto" resolved)."""
         if self.embed_provider != "auto":
             return self.embed_provider
-        if self.uses_ollama:
-            return "ollama"
-        return "api" if self.embed_base_url.strip() else "python"
+        return "ollama" if self.uses_ollama else "python"
 
     @property
     def embedder_id(self) -> str:

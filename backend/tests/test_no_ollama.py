@@ -22,7 +22,8 @@ OVH = "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1"
 
 @pytest.fixture
 def api_settings(settings):
-    return settings.model_copy(update={"ollama_base_url": "", "embed_base_url": OVH, "embed_model": "bge-m3"})
+    return settings.model_copy(update={"ollama_base_url": "", "embed_base_url": OVH, "embed_model": "bge-m3",
+                                       "embed_provider": "api"})
 
 
 def fake_api(calls: list, status: int = 200):
@@ -80,7 +81,8 @@ def test_embeddings_are_made_in_python_without_ollama_or_api(settings, api_setti
 
     from app import embeddings
 
-    python_settings = api_settings.model_copy(update={"embed_base_url": ""})
+    # No Ollama: Python, even with EMBED_BASE_URL left over from an API setup (only EMBED_PROVIDER=api picks it)
+    python_settings = api_settings.model_copy(update={"embed_provider": "auto"})
     mpnet = "sentence-transformers/paraphrase-multilingual-mpnet-base-v2"
     assert python_settings.embedder == "python" and python_settings.embedder_id == f"python:{mpnet}"
     assert api_settings.embedder == "api" and settings.embedder == "ollama"
