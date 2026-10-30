@@ -7,5 +7,5 @@
 		'wp-i18n',
 		'wp-url'
 	),
-	'version' => 'f3051c9d82140c5442b7'
+	'version' => '8128c77312aa9772f72b'
 );

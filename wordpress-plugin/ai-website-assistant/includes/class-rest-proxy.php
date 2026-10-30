@@ -12,7 +12,7 @@ class AI_Website_Assistant_Rest_Proxy {
 	const NAMESPACE_ = 'ai-website-assistant/v1';
 
 	// Admin API paths the WordPress pages may call (see backend/API.md).
-	const ALLOWED_PATHS = '#^(stats|conversations|settings|settings/draft-rules|site|site/crawl|documents|documents/reindex|documents/.+|models|models/test|models/keys/(anthropic|openai|openai_compatible))$#';
+	const ALLOWED_PATHS = '#^(stats|conversations|settings|settings/draft-rules|site|site/crawl|documents|documents/reindex|documents/.+|models|models/test|models/available|models/key-source|models/keys/(anthropic|openai|openai_compatible))$#';
 
 	// Operations that can take minutes (whole-site crawl, re-indexing every PDF, an AI draft of the rules).
 	const SLOW_PATHS = array( 'site/crawl', 'documents/reindex', 'settings/draft-rules' );

@@ -5,7 +5,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-10-20 12:12+0000\n"
+"POT-Creation-Date: 2026-10-30 00:21+0000\n"
 "X-Domain: ai-website-assistant\n"
 
 msgid "AI Website Assistant"
@@ -364,30 +364,6 @@ msgstr ""
 msgid "Multiply by the provider's prices to estimate API costs; self-hosted models have no per-token cost."
 msgstr ""
 
-msgid "Self-hosted"
-msgstr ""
-
-msgid "A model on the assistant's server (Ollama). Questions never leave your server; fixed monthly cost."
-msgstr ""
-
-msgid "Anthropic (Claude)"
-msgstr ""
-
-msgid "Claude models through Anthropic's API. Billed per message."
-msgstr ""
-
-msgid "OpenAI"
-msgstr ""
-
-msgid "GPT models through OpenAI's API. Billed per message."
-msgstr ""
-
-msgid "Other compatible API"
-msgstr ""
-
-msgid "Any OpenAI-compatible API, e.g. OVHcloud AI Endpoints (open models, hosted in Europe)."
-msgstr ""
-
 msgid "Settings saved. The widget uses them for new conversations."
 msgstr ""
 
@@ -431,6 +407,29 @@ msgstr ""
 msgid "Save settings"
 msgstr ""
 
+#, php-format
+msgid "Use “%s”"
+msgstr ""
+
+msgid "Self-hosted (Ollama)"
+msgstr ""
+
+msgid "Not available: no Ollama on the assistant's server"
+msgstr ""
+
+msgid "On the assistant's server: questions never leave it; fixed monthly cost"
+msgstr ""
+
+#, php-format
+msgid "%s · key saved"
+msgstr ""
+
+msgid "Other OpenAI-compatible API"
+msgstr ""
+
+msgid "Enter its address yourself"
+msgstr ""
+
 msgid "AI model"
 msgstr ""
 
@@ -440,23 +439,17 @@ msgstr ""
 msgid "There is no self-hosted model on the assistant's server (no Ollama). Choose an AI API below, or the assistant can't answer."
 msgstr ""
 
-msgid "Model provider"
+msgid "Provider"
 msgstr ""
 
 #, php-format
-msgid "Server default (%s)"
-msgstr ""
-
-msgid "Models installed with Ollama on the assistant's server. A larger model must fit in the GPU's memory."
-msgstr ""
-
-msgid "The provider's exact name of a chat model (not a safety \"Guard\" or embedding model). Use \"Test this model\" before saving."
+msgid "Create an API key at %s"
 msgstr ""
 
 msgid "API address (base URL)"
 msgstr ""
 
-msgid "Use OVHcloud AI Endpoints"
+msgid "Any API that speaks OpenAI's Chat Completions format."
 msgstr ""
 
 #, php-format
@@ -476,6 +469,42 @@ msgstr ""
 msgid "The choice applies to new answers once you save the settings."
 msgstr ""
 
+#, php-format
+msgid "Server default (%s)"
+msgstr ""
+
+msgid "Models installed with Ollama on the assistant's server. A larger model must fit in the GPU's memory."
+msgstr ""
+
+msgid "Current choice"
+msgstr ""
+
+#, php-format
+msgid "%d chat models offered by the provider to your key."
+msgstr ""
+
+#, php-format
+msgid "The provider's list couldn't be read (%s). Save the API key above, then refresh."
+msgstr ""
+
+msgid "Save the API key above to see the provider's models."
+msgstr ""
+
+msgid "Loading the provider's models…"
+msgstr ""
+
+msgid "Search, or type the exact name"
+msgstr ""
+
+msgid "Not in the list? Type its exact name. Use \"Test this model\" before saving."
+msgstr ""
+
+msgid "Loading…"
+msgstr ""
+
+msgid "Refresh list"
+msgstr ""
+
 msgid "API key saved."
 msgstr ""
 
@@ -488,7 +517,13 @@ msgstr ""
 msgid "Key set in the assistant server's .env file."
 msgstr ""
 
-msgid "API key (optional)"
+msgid "No key yet."
+msgstr ""
+
+msgid "Enter the API address first."
+msgstr ""
+
+msgid "API key (if the provider needs one)"
 msgstr ""
 
 msgid "API key"
@@ -506,13 +541,7 @@ msgstr ""
 msgid "Remove saved key"
 msgstr ""
 
-msgid "No key yet."
-msgstr ""
-
-msgid "Keys are stored on the assistant server and never shown again."
-msgstr ""
-
-msgid "OVHcloud AI Endpoints also works without a key, limited to 2 requests per minute: enough to try a model, not for visitors."
+msgid "Keys are stored on the assistant server, one per provider, and never shown again."
 msgstr ""
 
 msgid "Draft copied into the rules. Review it, then save the settings."

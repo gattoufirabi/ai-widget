@@ -38,25 +38,23 @@
 		margin-bottom: 16px;
 	}
 
-	.aiwa-providers {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-		gap: 8px;
-		margin-bottom: 12px;
+	.aiwa-model-fields {
+		margin-bottom: 0;
+		align-items: start;
 
-		button {
-			height: auto;
-			display: block;
-			text-align: start;
-			white-space: normal;
-			padding: 10px 12px;
+		.components-external-link {
+			display: inline-block;
+			margin-top: 6px;
 		}
+	}
 
-		small {
-			display: block;
-			color: #646970;
-			margin-top: 4px;
-		}
+	.aiwa-option-hint {
+		display: block;
+		opacity: 0.75;
+	}
+
+	.aiwa-model-field {
+		margin: 12px 0;
 	}
 
 	.aiwa-answer {

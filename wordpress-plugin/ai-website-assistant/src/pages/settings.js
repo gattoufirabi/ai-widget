@@ -3,8 +3,9 @@ import {
 	Card,
 	CardBody,
 	CardHeader,
+	ComboboxControl,
+	ExternalLink,
 	Notice,
-	SelectControl,
 	TextareaControl,
 	TextControl,
 } from '@wordpress/components';
@@ -18,56 +19,6 @@ const LANGS = [
 	{ code: 'fr', label: 'Français' },
 	{ code: 'en', label: 'English' },
 	{ code: 'ar', label: 'العربية' },
-];
-
-const OVH_AI_ENDPOINTS = 'https://oai.endpoints.kepler.ai.cloud.ovh.net/v1';
-
-const PROVIDERS = [
-	{
-		id: 'local',
-		title: __( 'Self-hosted', 'ai-website-assistant' ),
-		description: __(
-			"A model on the assistant's server (Ollama). Questions never leave your server; fixed monthly cost.",
-			'ai-website-assistant'
-		),
-		suggestions: [],
-	},
-	{
-		id: 'anthropic',
-		title: __( 'Anthropic (Claude)', 'ai-website-assistant' ),
-		description: __(
-			"Claude models through Anthropic's API. Billed per message.",
-			'ai-website-assistant'
-		),
-		suggestions: [
-			'claude-haiku-5-5',
-			'claude-sonnet-5-5',
-			'claude-opus-5-5',
-		],
-	},
-	{
-		id: 'openai',
-		title: __( 'OpenAI', 'ai-website-assistant' ),
-		description: __(
-			"GPT models through OpenAI's API. Billed per message.",
-			'ai-website-assistant'
-		),
-		suggestions: [ 'gpt-6-luna', 'gpt-5.4-mini', 'gpt-6.1-sol' ],
-	},
-	{
-		id: 'openai_compatible',
-		title: __( 'Other compatible API', 'ai-website-assistant' ),
-		description: __(
-			'Any OpenAI-compatible API, e.g. OVHcloud AI Endpoints (open models, hosted in Europe).',
-			'ai-website-assistant'
-		),
-		suggestions: [
-			'gpt-oss-120b',
-			'Meta-Llama-3_3-70B-Instruct',
-			'Qwen3.6-27B',
-			'Mistral-Small-3.2-24B-Instruct-2506',
-		],
-	},
 ];
 
 export default function Settings() {
@@ -309,33 +260,132 @@ export default function Settings() {
 	);
 }
 
+const LOCAL = 'local';
+const CUSTOM = 'custom'; // an OpenAI-compatible API that isn't in the catalog
+
+const hostOf = ( url ) => {
+	try {
+		return url ? new URL( url ).hostname : '';
+	} catch {
+		return '';
+	}
+};
+
+/**
+ * Which catalog entry the saved choice is ("local", a catalog id, or "custom").
+ */
+function presetOf( choice, catalog ) {
+	if ( choice.provider === 'local' ) {
+		return LOCAL;
+	}
+	if ( choice.provider !== 'openai_compatible' ) {
+		return choice.provider;
+	}
+	const host = hostOf( choice.base_url );
+	return (
+		catalog.find(
+			( p ) =>
+				p.provider === 'openai_compatible' &&
+				hostOf( p.base_url ) === host
+		)?.id ?? CUSTOM
+	);
+}
+
+/**
+ * A ComboboxControl (type to filter) whose options can carry a hint line.
+ * With `allowCustom`, the typed text is offered as a value when no option has it.
+ */
+function SearchableSelect( {
+	options,
+	value,
+	onChange,
+	allowCustom,
+	...props
+} ) {
+	const [ typed, setTyped ] = useState( '' );
+	const text = typed.trim();
+	const items =
+		allowCustom &&
+		text &&
+		! options.some( ( o ) => o.value.toLowerCase() === text.toLowerCase() )
+			? [
+					...options,
+					{
+						value: text,
+						label: sprintf(
+							/* translators: %s: text typed in the search box */
+							__( 'Use “%s”', 'ai-website-assistant' ),
+							text
+						),
+					},
+			  ]
+			: options;
+	return (
+		<ComboboxControl
+			__nextHasNoMarginBottom
+			__next40pxDefaultSize
+			allowReset={ false }
+			{ ...props }
+			options={ items }
+			value={ value }
+			onFilterValueChange={ setTyped }
+			onChange={ ( v ) => {
+				if ( v !== null && v !== undefined ) {
+					onChange( v );
+				}
+			} }
+			__experimentalRenderItem={ ( { item } ) => (
+				<div>
+					<div>{ item.label }</div>
+					{ item.hint && (
+						<small className="aiwa-option-hint">
+							{ item.hint }
+						</small>
+					) }
+				</div>
+			) }
+		/>
+	);
+}
+
+/**
+ * "AI model" card: which model writes the answers. Saved with the other settings.
+ */
 function ModelCard( { value, onChange } ) {
 	const { data: options, error, reload } = useData( 'models' );
+	const catalog = options?.catalog ?? [];
 	const [ test, setTest ] = useState( null );
 	const [ testing, setTesting ] = useState( false );
-	const provider =
-		PROVIDERS.find( ( p ) => p.id === value.provider ) ?? PROVIDERS[ 0 ];
+	const [ keyVersion, setKeyVersion ] = useState( 0 ); // a saved key re-reads the model list
+	const preset = presetOf( value, catalog );
+	const entry = catalog.find( ( p ) => p.id === preset );
 	const update = ( patch ) => {
 		setTest( null );
 		onChange( { ...value, ...patch } );
 	};
 
-	function pick( id ) {
-		if ( id === value.provider ) {
+	function pickPreset( id ) {
+		if ( id === preset ) {
 			return;
 		}
-		update( {
-			provider: id,
-			model:
-				id === 'local'
-					? ''
-					: PROVIDERS.find( ( p ) => p.id === id )
-							?.suggestions[ 0 ] ?? '',
-			base_url:
-				id === 'openai_compatible'
-					? value.base_url ?? OVH_AI_ENDPOINTS
-					: null,
-		} );
+		if ( id === LOCAL ) {
+			update( { provider: 'local', model: '', base_url: null } );
+		} else if ( id === CUSTOM ) {
+			update( {
+				provider: 'openai_compatible',
+				model: '',
+				base_url: null,
+			} );
+		} else {
+			const p = catalog.find( ( c ) => c.id === id );
+			if ( p ) {
+				update( {
+					provider: p.provider,
+					model: p.models[ 0 ] ?? '',
+					base_url: p.base_url,
+				} );
+			}
+		}
 	}
 
 	async function runTest() {
@@ -352,7 +402,47 @@ function ModelCard( { value, onChange } ) {
 		}
 	}
 
-	const local = options?.local_models ?? [];
+	const providerOptions = [
+		{
+			value: LOCAL,
+			label: __( 'Self-hosted (Ollama)', 'ai-website-assistant' ),
+			hint:
+				options?.local_available === false
+					? __(
+							"Not available: no Ollama on the assistant's server",
+							'ai-website-assistant'
+					  )
+					: __(
+							"On the assistant's server: questions never leave it; fixed monthly cost",
+							'ai-website-assistant'
+					  ),
+			disabled: options?.local_available === false,
+		},
+		...catalog.map( ( p ) => {
+			const host =
+				hostOf( p.base_url ) ||
+				( p.provider === 'anthropic'
+					? 'api.anthropic.com'
+					: 'api.openai.com' );
+			return {
+				value: p.id,
+				label: p.name,
+				hint: p.key
+					? sprintf(
+							/* translators: %s: API host name */
+							__( '%s · key saved', 'ai-website-assistant' ),
+							host
+					  )
+					: host,
+			};
+		} ),
+		{
+			value: CUSTOM,
+			label: __( 'Other OpenAI-compatible API', 'ai-website-assistant' ),
+			hint: __( 'Enter its address yourself', 'ai-website-assistant' ),
+		},
+	];
+
 	return (
 		<Card style={ { marginBottom: 16 } }>
 			<CardHeader>
@@ -370,99 +460,38 @@ function ModelCard( { value, onChange } ) {
 						{ error }
 					</Notice>
 				) }
-				{ options?.local_available === false && (
-					<Notice status="warning" isDismissible={ false }>
-						{ __(
-							"There is no self-hosted model on the assistant's server (no Ollama). Choose an AI API below, or the assistant can't answer.",
-							'ai-website-assistant'
-						) }
-					</Notice>
-				) }
-				<div
-					className="aiwa-providers"
-					role="radiogroup"
-					aria-label={ __(
-						'Model provider',
-						'ai-website-assistant'
-					) }
-				>
-					{ PROVIDERS.map( ( p ) => (
-						<Button
-							key={ p.id }
-							role="radio"
-							aria-checked={ value.provider === p.id }
-							disabled={
-								p.id === 'local' &&
-								options?.local_available === false
-							}
-							variant={
-								value.provider === p.id
-									? 'primary'
-									: 'secondary'
-							}
-							onClick={ () => pick( p.id ) }
-						>
-							<strong>{ p.title }</strong>
-							<small>{ p.description }</small>
-						</Button>
-					) ) }
-				</div>
-
-				{ value.provider === 'local' ? (
-					<SelectControl
-						__nextHasNoMarginBottom
-						__next40pxDefaultSize
-						label={ __( 'Model', 'ai-website-assistant' ) }
-						value={ value.model }
-						options={ [
-							{
-								value: '',
-								label: sprintf(
-									/* translators: %s: default model name */
-									__(
-										'Server default (%s)',
-										'ai-website-assistant'
-									),
-									options?.default_local_model ?? '…'
-								),
-							},
-							...local
-								.filter(
-									( m ) => m !== options?.default_local_model
-								)
-								.map( ( m ) => ( { value: m, label: m } ) ),
-						] }
-						onChange={ ( v ) => update( { model: v } ) }
-						help={ __(
-							"Models installed with Ollama on the assistant's server. A larger model must fit in the GPU's memory.",
-							'ai-website-assistant'
-						) }
-					/>
-				) : (
-					<>
-						<TextControl
-							__nextHasNoMarginBottom
-							__next40pxDefaultSize
-							label={ __( 'Model', 'ai-website-assistant' ) }
-							value={ value.model }
-							list="aiwa-model-suggestions"
-							onChange={ ( v ) => update( { model: v } ) }
-							help={ __(
-								'The provider\'s exact name of a chat model (not a safety "Guard" or embedding model). Use "Test this model" before saving.',
+				{ options?.local_available === false &&
+					value.provider === 'local' && (
+						<Notice status="warning" isDismissible={ false }>
+							{ __(
+								"There is no self-hosted model on the assistant's server (no Ollama). Choose an AI API below, or the assistant can't answer.",
 								'ai-website-assistant'
 							) }
-						/>
-						<datalist id="aiwa-model-suggestions">
-							{ provider.suggestions.map( ( m ) => (
-								<option key={ m } value={ m } />
-							) ) }
-						</datalist>
-					</>
-				) }
+						</Notice>
+					) }
 
-				{ value.provider === 'openai_compatible' && (
-					<>
-						<p />
+				<div className="aiwa-grid-2 aiwa-model-fields">
+					<div>
+						<SearchableSelect
+							label={ __( 'Provider', 'ai-website-assistant' ) }
+							options={ providerOptions }
+							value={ preset }
+							onChange={ pickPreset }
+						/>
+						{ entry && (
+							<ExternalLink href={ entry.key_url }>
+								{ sprintf(
+									/* translators: %s: provider name */
+									__(
+										'Create an API key at %s',
+										'ai-website-assistant'
+									),
+									entry.name
+								) }
+							</ExternalLink>
+						) }
+					</div>
+					{ preset === CUSTOM && (
 						<TextControl
 							__nextHasNoMarginBottom
 							__next40pxDefaultSize
@@ -471,49 +500,50 @@ function ModelCard( { value, onChange } ) {
 								'API address (base URL)',
 								'ai-website-assistant'
 							) }
+							help={ __(
+								"Any API that speaks OpenAI's Chat Completions format.",
+								'ai-website-assistant'
+							) }
 							value={ value.base_url ?? '' }
-							placeholder={ OVH_AI_ENDPOINTS }
+							placeholder="https://api.example.com/v1"
 							onChange={ ( v ) =>
 								update( { base_url: v || null } )
 							}
 						/>
-						<Button
-							variant="link"
-							onClick={ () =>
-								update( { base_url: OVH_AI_ENDPOINTS } )
-							}
-						>
-							{ __(
-								'Use OVHcloud AI Endpoints',
-								'ai-website-assistant'
-							) }
-						</Button>
-					</>
-				) }
+					) }
+				</div>
 
 				{ value.provider !== 'local' && (
-					<>
-						<ApiKeyField
-							provider={ value.provider }
-							source={ options?.keys?.[ value.provider ] ?? null }
-							onSaved={ reload }
-						/>
-						<Notice status="warning" isDismissible={ false }>
-							{ sprintf(
-								/* translators: %s: provider name */
-								__(
-									"With this option, each visitor question and the matching passages from your documents are sent to %s. Check with compliance before switching, and keep an eye on the provider's bill.",
-									'ai-website-assistant'
-								),
-								value.provider === 'openai_compatible'
-									? __(
-											'that provider',
-											'ai-website-assistant'
-									  )
-									: provider.title
-							) }
-						</Notice>
-					</>
+					<ApiKeyField
+						provider={ value.provider }
+						baseUrl={ value.base_url }
+						onSaved={ () => {
+							reload();
+							setKeyVersion( ( v ) => v + 1 );
+						} }
+					/>
+				) }
+
+				<ModelField
+					value={ value }
+					options={ options }
+					entry={ entry }
+					keyVersion={ keyVersion }
+					onChange={ ( model ) => update( { model } ) }
+				/>
+
+				{ value.provider !== 'local' && (
+					<Notice status="warning" isDismissible={ false }>
+						{ sprintf(
+							/* translators: %s: provider name */
+							__(
+								"With this option, each visitor question and the matching passages from your documents are sent to %s. Check with compliance before switching, and keep an eye on the provider's bill.",
+								'ai-website-assistant'
+							),
+							entry?.name ??
+								__( 'that provider', 'ai-website-assistant' )
+						) }
+					</Notice>
 				) }
 
 				<div className="aiwa-toolbar">
@@ -559,17 +589,162 @@ function ModelCard( { value, onChange } ) {
 	);
 }
 
-function ApiKeyField( { provider, source, onSaved } ) {
+/**
+ * The model list: the provider's own (read with the saved key), else the catalog's examples.
+ */
+function ModelField( { value, options, entry, keyVersion, onChange } ) {
+	const [ listed, setListed ] = useState( null );
+	const [ refresh, setRefresh ] = useState( 0 );
+	const canList =
+		value.provider !== 'local' &&
+		! ( value.provider === 'openai_compatible' && ! value.base_url );
+	const key = `${ value.provider }|${
+		value.base_url ?? ''
+	}#${ refresh }.${ keyVersion }`;
+
+	useEffect( () => {
+		if ( ! canList ) {
+			return undefined;
+		}
+		let cancelled = false;
+		call( 'models/available', {
+			method: 'POST',
+			data: { provider: value.provider, base_url: value.base_url },
+		} )
+			.then( ( r ) => ! cancelled && setListed( { key, ...r } ) )
+			.catch(
+				( err ) =>
+					! cancelled &&
+					setListed( { key, models: [], error: err.message } )
+			);
+		return () => {
+			cancelled = true;
+		};
+	}, [ canList, key, value.provider, value.base_url ] );
+
+	if ( value.provider === 'local' ) {
+		const local = options?.local_models ?? [];
+		return (
+			<SearchableSelect
+				label={ __( 'Model', 'ai-website-assistant' ) }
+				options={ [
+					{
+						value: '',
+						label: sprintf(
+							/* translators: %s: default model name */
+							__( 'Server default (%s)', 'ai-website-assistant' ),
+							options?.default_local_model ?? '…'
+						),
+					},
+					...local
+						.filter( ( m ) => m !== options?.default_local_model )
+						.map( ( m ) => ( { value: m, label: m } ) ),
+				] }
+				value={ value.model }
+				onChange={ onChange }
+				help={ __(
+					"Models installed with Ollama on the assistant's server. A larger model must fit in the GPU's memory.",
+					'ai-website-assistant'
+				) }
+			/>
+		);
+	}
+
+	const loading = canList && listed?.key !== key;
+	const current = listed?.key === key ? listed : null;
+	const fromProvider = current?.models ?? [];
+	const names = fromProvider.length ? fromProvider : entry?.models ?? [];
+	const modelOptions = names.map( ( m ) => ( { value: m, label: m } ) );
+	if ( value.model && ! names.includes( value.model ) ) {
+		modelOptions.unshift( {
+			value: value.model,
+			label: value.model,
+			hint: __( 'Current choice', 'ai-website-assistant' ),
+		} );
+	}
+
+	let help;
+	if ( fromProvider.length ) {
+		help = sprintf(
+			/* translators: %d: number of models */
+			__(
+				'%d chat models offered by the provider to your key.',
+				'ai-website-assistant'
+			),
+			fromProvider.length
+		);
+	} else if ( current?.error ) {
+		help = sprintf(
+			/* translators: %s: error message */
+			__(
+				"The provider's list couldn't be read (%s). Save the API key above, then refresh.",
+				'ai-website-assistant'
+			),
+			current.error
+		);
+	} else {
+		help = __(
+			"Save the API key above to see the provider's models.",
+			'ai-website-assistant'
+		);
+	}
+
+	return (
+		<div className="aiwa-model-field">
+			<SearchableSelect
+				label={ __( 'Model', 'ai-website-assistant' ) }
+				options={ modelOptions }
+				value={ value.model }
+				onChange={ onChange }
+				allowCustom
+				placeholder={
+					loading
+						? __(
+								"Loading the provider's models…",
+								'ai-website-assistant'
+						  )
+						: __(
+								'Search, or type the exact name',
+								'ai-website-assistant'
+						  )
+				}
+				help={ `${ help } ${ __(
+					'Not in the list? Type its exact name. Use "Test this model" before saving.',
+					'ai-website-assistant'
+				) }` }
+			/>
+			<Button
+				variant="link"
+				disabled={ loading || ! canList }
+				onClick={ () => setRefresh( ( n ) => n + 1 ) }
+			>
+				{ loading
+					? __( 'Loading…', 'ai-website-assistant' )
+					: __( 'Refresh list', 'ai-website-assistant' ) }
+			</Button>
+		</div>
+	);
+}
+
+function ApiKeyField( { provider, baseUrl, onSaved } ) {
 	const [ key, setKey ] = useState( '' );
 	const [ saving, setSaving ] = useState( false );
 	const [ message, setMessage ] = useState( null );
+	const needsAddress = provider === 'openai_compatible' && ! baseUrl;
+	const { data: status, reload } = useData(
+		needsAddress ? null : 'models/key-source',
+		baseUrl ? { provider, base_url: baseUrl } : { provider }
+	);
+	const source = needsAddress ? null : status?.source ?? null;
+
+	useEffect( () => setMessage( null ), [ provider, baseUrl ] );
 
 	async function save( apiKey ) {
 		setSaving( true );
 		try {
 			await call( `models/keys/${ provider }`, {
 				method: 'PUT',
-				data: { api_key: apiKey },
+				data: { api_key: apiKey, base_url: baseUrl },
 			} );
 			setKey( '' );
 			setMessage(
@@ -577,6 +752,7 @@ function ApiKeyField( { provider, source, onSaved } ) {
 					? __( 'API key saved.', 'ai-website-assistant' )
 					: __( 'Saved API key removed.', 'ai-website-assistant' )
 			);
+			reload();
 			onSaved();
 		} catch ( err ) {
 			setMessage( err.message );
@@ -592,6 +768,12 @@ function ApiKeyField( { provider, source, onSaved } ) {
 			'ai-website-assistant'
 		),
 	};
+	let origin = __( 'No key yet.', 'ai-website-assistant' );
+	if ( needsAddress ) {
+		origin = __( 'Enter the API address first.', 'ai-website-assistant' );
+	} else if ( source ) {
+		origin = SOURCES[ source ];
+	}
 	return (
 		<div style={ { margin: '12px 0' } }>
 			<div className="aiwa-toolbar">
@@ -602,10 +784,14 @@ function ApiKeyField( { provider, source, onSaved } ) {
 					autoComplete="off"
 					label={
 						provider === 'openai_compatible'
-							? __( 'API key (optional)', 'ai-website-assistant' )
+							? __(
+									'API key (if the provider needs one)',
+									'ai-website-assistant'
+							  )
 							: __( 'API key', 'ai-website-assistant' )
 					}
 					value={ key }
+					disabled={ needsAddress }
 					placeholder={
 						source
 							? __(
@@ -621,7 +807,7 @@ function ApiKeyField( { provider, source, onSaved } ) {
 				/>
 				<Button
 					variant="secondary"
-					disabled={ ! key.trim() || saving }
+					disabled={ ! key.trim() || saving || needsAddress }
 					onClick={ () => save( key.trim() ) }
 				>
 					{ __( 'Save key', 'ai-website-assistant' ) }
@@ -638,18 +824,11 @@ function ApiKeyField( { provider, source, onSaved } ) {
 				) }
 			</div>
 			<p className="aiwa-muted">
-				{ source
-					? SOURCES[ source ]
-					: __( 'No key yet.', 'ai-website-assistant' ) }{ ' ' }
+				{ origin }{ ' ' }
 				{ __(
-					'Keys are stored on the assistant server and never shown again.',
+					'Keys are stored on the assistant server, one per provider, and never shown again.',
 					'ai-website-assistant'
-				) }{ ' ' }
-				{ provider === 'openai_compatible' &&
-					__(
-						'OVHcloud AI Endpoints also works without a key, limited to 2 requests per minute: enough to try a model, not for visitors.',
-						'ai-website-assistant'
-					) }
+				) }
 				{ message && <strong> { message }</strong> }
 			</p>
 		</div>

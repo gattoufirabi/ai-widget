@@ -1,5 +1,5 @@
 {
- "translation-revision-date": "2026-10-20 12:12+0000",
+ "translation-revision-date": "2026-10-30 00:21+0000",
  "source": "build/index.js",
  "domain": "messages",
  "locale_data": {
@@ -219,30 +219,6 @@
    "Multiply by the provider's prices to estimate API costs; self-hosted models have no per-token cost.": [
     "Multipliez par les tarifs du fournisseur pour estimer le coût de l’API ; les modèles auto-hébergés n’ont pas de coût par jeton."
    ],
-   "Self-hosted": [
-    "Auto-hébergé"
-   ],
-   "A model on the assistant's server (Ollama). Questions never leave your server; fixed monthly cost.": [
-    "Un modèle sur le serveur de l’assistant (Ollama). Les questions ne quittent jamais votre serveur ; coût mensuel fixe."
-   ],
-   "Anthropic (Claude)": [
-    "Anthropic (Claude)"
-   ],
-   "Claude models through Anthropic's API. Billed per message.": [
-    "Modèles Claude via l’API d’Anthropic. Facturé par message."
-   ],
-   "OpenAI": [
-    "OpenAI"
-   ],
-   "GPT models through OpenAI's API. Billed per message.": [
-    "Modèles GPT via l’API d’OpenAI. Facturé par message."
-   ],
-   "Other compatible API": [
-    "Autre API compatible"
-   ],
-   "Any OpenAI-compatible API, e.g. OVHcloud AI Endpoints (open models, hosted in Europe).": [
-    "Toute API compatible OpenAI, par ex. OVHcloud AI Endpoints (modèles ouverts, hébergés en Europe)."
-   ],
    "Settings saved. The widget uses them for new conversations.": [
     "Réglages enregistrés. La fenêtre de discussion les utilise pour les nouvelles conversations."
    ],
@@ -285,6 +261,27 @@
    "Save settings": [
     "Enregistrer les réglages"
    ],
+   "Use “%s”": [
+    "Utiliser « %s »"
+   ],
+   "Self-hosted (Ollama)": [
+    "Auto-hébergé (Ollama)"
+   ],
+   "Not available: no Ollama on the assistant's server": [
+    "Indisponible : pas d’Ollama sur le serveur de l’assistant"
+   ],
+   "On the assistant's server: questions never leave it; fixed monthly cost": [
+    "Sur le serveur de l’assistant : les questions n’en sortent pas ; coût mensuel fixe"
+   ],
+   "%s · key saved": [
+    "%s · clé enregistrée"
+   ],
+   "Other OpenAI-compatible API": [
+    "Autre API compatible OpenAI"
+   ],
+   "Enter its address yourself": [
+    "Saisissez vous-même son adresse"
+   ],
    "AI model": [
     "Modèle d’IA"
    ],
@@ -294,23 +291,17 @@
    "There is no self-hosted model on the assistant's server (no Ollama). Choose an AI API below, or the assistant can't answer.": [
     "Le serveur de l’assistant n’a pas de modèle auto-hébergé (pas d’Ollama). Choisissez une API d’IA ci-dessous, sinon l’assistant ne peut pas répondre."
    ],
-   "Model provider": [
-    "Fournisseur du modèle"
+   "Provider": [
+    "Fournisseur"
    ],
-   "Server default (%s)": [
-    "Valeur par défaut du serveur (%s)"
-   ],
-   "Models installed with Ollama on the assistant's server. A larger model must fit in the GPU's memory.": [
-    "Modèles installés avec Ollama sur le serveur de l’assistant. Un modèle plus grand doit tenir dans la mémoire du GPU."
-   ],
-   "The provider's exact name of a chat model (not a safety \"Guard\" or embedding model). Use \"Test this model\" before saving.": [
-    "Le nom exact, chez le fournisseur, d’un modèle de conversation (pas un modèle de sécurité « Guard » ni d’embedding). Utilisez « Tester ce modèle » avant d’enregistrer."
+   "Create an API key at %s": [
+    "Créer une clé d’API chez %s"
    ],
    "API address (base URL)": [
     "Adresse de l’API (URL de base)"
    ],
-   "Use OVHcloud AI Endpoints": [
-    "Utiliser OVHcloud AI Endpoints"
+   "Any API that speaks OpenAI's Chat Completions format.": [
+    "Toute API qui utilise le format Chat Completions d’OpenAI."
    ],
    "With this option, each visitor question and the matching passages from your documents are sent to %s. Check with compliance before switching, and keep an eye on the provider's bill.": [
     "Avec cette option, chaque question des visiteurs et les passages correspondants de vos documents sont envoyés à %s. Vérifiez auprès de la conformité avant de changer, et surveillez la facture du fournisseur."
@@ -327,6 +318,39 @@
    "The choice applies to new answers once you save the settings.": [
     "Ce choix s’applique aux nouvelles réponses une fois les réglages enregistrés."
    ],
+   "Server default (%s)": [
+    "Valeur par défaut du serveur (%s)"
+   ],
+   "Models installed with Ollama on the assistant's server. A larger model must fit in the GPU's memory.": [
+    "Modèles installés avec Ollama sur le serveur de l’assistant. Un modèle plus grand doit tenir dans la mémoire du GPU."
+   ],
+   "Current choice": [
+    "Choix actuel"
+   ],
+   "%d chat models offered by the provider to your key.": [
+    "%d modèles de chat proposés par le fournisseur pour votre clé."
+   ],
+   "The provider's list couldn't be read (%s). Save the API key above, then refresh.": [
+    "Impossible de lire la liste du fournisseur (%s). Enregistrez la clé d’API ci-dessus, puis actualisez."
+   ],
+   "Save the API key above to see the provider's models.": [
+    "Enregistrez la clé d’API ci-dessus pour voir les modèles du fournisseur."
+   ],
+   "Loading the provider's models…": [
+    "Chargement des modèles du fournisseur…"
+   ],
+   "Search, or type the exact name": [
+    "Recherchez, ou tapez le nom exact"
+   ],
+   "Not in the list? Type its exact name. Use \"Test this model\" before saving.": [
+    "Absent de la liste ? Tapez son nom exact. Utilisez « Tester ce modèle » avant d’enregistrer."
+   ],
+   "Loading…": [
+    "Chargement…"
+   ],
+   "Refresh list": [
+    "Actualiser la liste"
+   ],
    "API key saved.": [
     "Clé d’API enregistrée."
    ],
@@ -339,8 +363,14 @@
    "Key set in the assistant server's .env file.": [
     "Clé définie dans le fichier .env du serveur de l’assistant."
    ],
-   "API key (optional)": [
-    "Clé d’API (facultative)"
+   "No key yet.": [
+    "Aucune clé pour l’instant."
+   ],
+   "Enter the API address first.": [
+    "Saisissez d’abord l’adresse de l’API."
+   ],
+   "API key (if the provider needs one)": [
+    "Clé d’API (si le fournisseur en demande une)"
    ],
    "API key": [
     "Clé d’API"
@@ -357,14 +387,8 @@
    "Remove saved key": [
     "Supprimer la clé enregistrée"
    ],
-   "No key yet.": [
-    "Aucune clé pour l’instant."
-   ],
-   "Keys are stored on the assistant server and never shown again.": [
-    "Les clés sont stockées sur le serveur de l’assistant et ne sont plus jamais affichées."
-   ],
-   "OVHcloud AI Endpoints also works without a key, limited to 2 requests per minute: enough to try a model, not for visitors.": [
-    "OVHcloud AI Endpoints fonctionne aussi sans clé, limité à 2 requêtes par minute : suffisant pour essayer un modèle, pas pour les visiteurs."
+   "Keys are stored on the assistant server, one per provider, and never shown again.": [
+    "Les clés sont stockées sur le serveur de l’assistant, une par fournisseur, et ne sont plus jamais affichées."
    ],
    "Draft copied into the rules. Review it, then save the settings.": [
     "Brouillon copié dans les règles. Relisez-le, puis enregistrez les réglages."
